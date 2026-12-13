@@ -74,3 +74,6 @@ Windows 11 唯讀工具。保留 v0.1.0 CPK 掃描、搜尋、報告及取出功
 
 ## v0.2.9 全域按鍵與字型定位
 掃描原始及更新 CPK 後，按「全域按鍵與字型定位」→「批次匯出原圖及字型圖塊 ZIP」，輸出 Sakura_Global_Button_Candidates.zip。保留所有重複封包資源。候選包含 segafont、ui_kt_select_zh 等。SWIF 報告只列字串及簽章，並未解析引用關係。區域 Xbox 編輯器支援捲動、100/200/400% 放大與單區域測試標記；座標為像素而非字元碼。測試標記請勿用於正式遊戲。多 PAC 合併沿用安全檢查，每次同一 CPK，來源需為原始封包；不同 CPK 分開輸出。v0.2.8 手把素材與程式繪製邏輯保持不變。BC7 仍需 texconv，其他未支援格式不可直接編碼。尚未實機驗證共用按鍵來源。
+
+## v0.3.0 全遊戲貼圖索引
+掃描所有 CPK 後，選「全遊戲貼圖索引」→「產生縮圖」→「匯出縮圖 ZIP」。預設 Sakura_Full_Texture_Index.zip。所有具名 PAC 均納入，不以 UI 名稱排除；重複資源保留。可依尺寸篩選、標記、切換 RGBA/RGB/R/G/B/A、放大原圖及擷取單一 PAC。報告含 manifest.csv、scanned.csv、evidence.csv、summary.txt 及縮圖。特徵命中不代表 SWIF 引用已解析；非 DDS 只辨識特徵。外層壓縮、超限及不支援格式仍可能無法解析。全量掃描可能耗時且占用記憶體；可停止並匯出部分結果。原始封包不修改。GitHub Actions 使用原有 Windows 打包流程，assets 必須保留。

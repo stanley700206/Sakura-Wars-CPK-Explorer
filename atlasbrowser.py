@@ -2,7 +2,8 @@
 import io,csv,zipfile,threading,queue
 from pathlib import Path
 from PIL import Image,ImageTk,ImageDraw
-from buttontrace import candidates,read
+from buttontrace import read
+from fullindex import pool as all_pacs,evidence,channel
 from pac import textures
 
 def priority(r):
@@ -10,15 +11,19 @@ def priority(r):
     return (0 if 'font' in n else 1 if any(x in n for x in ('guide','pause','hud','cmn','ope','icon')) else 2,n,r['archive'])
 
 def collect(rows,stop,emit):
-    pool=sorted(candidates(rows),key=priority)
+    pool=sorted(all_pacs(rows),key=priority)
     for i,r in enumerate(pool):
         if stop():break
         emit('progress',f'{i+1}/{len(pool)} {r["name"]}')
         try:
-            for t in textures(read(r)):
+            raw=read(r)
+            for t in textures(raw):
                 if stop():break
                 im=t['image'].copy();im.thumbnail((768,768));buf=io.BytesIO();im.save(buf,format='PNG')
                 emit('item',dict(row=r,part=t['part'],offset=t['offset'],width=t['width'],height=t['height'],format=t['format'],png=buf.getvalue()))
+            if not stop():
+                for hit in (evidence(raw,stop) if raw.startswith(b'PACx402L') else ()):emit('evidence',(r['archive'],r['name'],*hit))
+                emit('scanned',(r['archive'],r['name']))
         except Exception as e:emit('error',f'{r["archive"]}::{r["name"]}: {e}')
 
 def filtered(records,query,limit,marked,only):
@@ -33,21 +38,24 @@ def composite(im,bg):
                 if (x//12+y//12)%2:d.rectangle((x,y,x+11,y+11),fill='#aaaaaa')
     return Image.alpha_composite(base,im).convert('RGB')
 
-def export(path,records,marked,errors,cancelled):
+def export(path,records,marked,errors,cancelled,hits=(),scanned=()):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED) as z:
         s=io.StringIO();w=csv.writer(s);w.writerow(['archive','resource','cpk_offset','part','offset','width','height','format','marked','png'])
         for i,t in enumerate(records):
             n=f'thumbnails/{i:04}.png';r=t['row'];z.writestr(n,t['png']);w.writerow([r['archive'],r['name'],r['offset'],t['part'],t['offset'],t['width'],t['height'],t['format'],i in marked,n])
+        e=io.StringIO();ew=csv.writer(e);ew.writerow(['archive','resource','part','offset','kind','value']);ew.writerows(hits);z.writestr('evidence.csv',e.getvalue().encode('utf-8-sig'))
+        e=io.StringIO();ew=csv.writer(e);ew.writerow(['archive','resource']);ew.writerows(scanned);z.writestr('scanned.csv',e.getvalue().encode('utf-8-sig'))
         z.writestr('manifest.csv',s.getvalue().encode('utf-8-sig'));z.writestr('summary.txt',f'Textures: {len(records)}\nMarked: {len(marked)}\nCancelled: {cancelled}\nErrors: {len(errors)}\n'+'\n'.join(errors))
 
 def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 全域 DDS 貼圖瀏覽器');win.geometry('1100x780')
-    records=[];marked=set();errors=list(app.errors);photos=[];q=queue.Queue(16);stop=threading.Event();closed=threading.Event();running=False;page=0
-    query=tk.StringVar();size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 全遊戲貼圖索引');win.geometry('1100x780')
+    records=[];hits=[];scanned=[];marked=set();errors=list(app.errors);photos=[];q=queue.Queue(16);stop=threading.Event();closed=threading.Event();running=False;page=0
+    query=tk.StringVar();size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();mode=tk.StringVar(value='RGBA');status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='搜尋 PAC / CPK').pack(side='left');ttk.Entry(bar,textvariable=query,width=28).pack(side='left');ttk.Combobox(bar,textvariable=size,values=['全部','128','256','512','1024','2048'],width=8,state='readonly').pack(side='left');ttk.Combobox(bar,textvariable=bg,values=['棋盤','黑','白'],width=6,state='readonly').pack(side='left');ttk.Checkbutton(bar,text='只顯示標記',variable=only).pack(side='left')
+    ttk.Combobox(bar,textvariable=mode,values=['RGBA','RGB','R','G','B','A'],width=6,state='readonly').pack(side='left')
     controls=ttk.Frame(win);controls.pack(fill='x');ttk.Label(win,textvariable=status).pack(fill='x');frame=ttk.Frame(win);frame.pack(fill='both',expand=True)
     def preview(i):
         t=records[i];r=t['row']
@@ -60,8 +68,15 @@ def window(app):
                 if im.width*im.height*k*k>64000000:return messagebox.showwarning("提示","放大尺寸過大",parent=p)
                 v=im.resize((max(1,int(im.width*k)),max(1,int(im.height*k))),Image.Resampling.NEAREST) if k!=1 else im
                 if v.width*v.height>64000000:return messagebox.showwarning('提示','放大尺寸過大',parent=p)
-                c.photo=ImageTk.PhotoImage(composite(v,bg.get()));c.delete('all');c.create_image(0,0,image=c.photo,anchor='nw');c.configure(scrollregion=(0,0,v.width,v.height))
+                c.photo=ImageTk.PhotoImage(composite(channel(v,mode.get()),bg.get()));c.delete('all');c.create_image(0,0,image=c.photo,anchor='nw');c.configure(scrollregion=(0,0,v.width,v.height))
             zoom.trace_add('write',redraw);redraw()
+            def extract_pac():
+                dest=filedialog.asksaveasfilename(parent=p,initialfile=Path(r['name']).name)
+                if dest:
+                    try:
+                        with open(dest,'xb') as f:f.write(read(r))
+                    except Exception as e:messagebox.showerror('擷取失敗',str(e),parent=p)
+            ttk.Button(b,text='擷取 PAC',command=extract_pac).pack(side='right')
         except Exception as e:messagebox.showerror('預覽失敗',str(e),parent=win)
     def render(*_):
         nonlocal page
@@ -69,7 +84,7 @@ def window(app):
         for w in frame.winfo_children():w.destroy()
         photos.clear()
         for j,i in enumerate(ids[page*12:page*12+12]):
-            t=records[i];im=Image.open(io.BytesIO(t['png']));im.thumbnail((230,145));ph=ImageTk.PhotoImage(composite(im,bg.get()));photos.append(ph);f=ttk.Frame(frame);f.grid(row=j//4,column=j%4,padx=3,pady=3,sticky='nsew');ttk.Button(f,image=ph,command=lambda i=i:preview(i)).pack();ttk.Label(f,text=Path(t['row']['name']).name,wraplength=240).pack();ttk.Label(f,text=f'{t["width"]}×{t["height"]} | {t["part"]}:{t["offset"]}').pack();v=tk.BooleanVar(value=i in marked)
+            t=records[i];im=Image.open(io.BytesIO(t['png']));im.thumbnail((230,145));ph=ImageTk.PhotoImage(composite(channel(im,mode.get()),bg.get()));photos.append(ph);f=ttk.Frame(frame);f.grid(row=j//4,column=j%4,padx=3,pady=3,sticky='nsew');ttk.Button(f,image=ph,command=lambda i=i:preview(i)).pack();ttk.Label(f,text=Path(t['row']['name']).name,wraplength=240).pack();ttk.Label(f,text=f'{t["width"]}×{t["height"]} | {t["part"]}:{t["offset"]}').pack();v=tk.BooleanVar(value=i in marked)
             def mark(i=i,v=v):
                 if v.get():marked.add(i)
                 else:marked.discard(i)
@@ -85,18 +100,18 @@ def window(app):
     def start():
         nonlocal running
         if running:return
-        records.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);render();rows=list(app.rows)
+        records.clear();hits.clear();scanned.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);render();rows=list(app.rows)
         def work():
             try:collect(rows,stop.is_set,send)
             finally:send('done',None)
         threading.Thread(target=work,daemon=True).start()
     def save_report():
-        p=filedialog.asksaveasfilename(parent=win,initialfile='Sakura_Atlas_Report.zip',defaultextension='.zip')
+        p=filedialog.asksaveasfilename(parent=win,initialfile='Sakura_Full_Texture_Index.zip',defaultextension='.zip')
         if p:
-            try:export(p,records,marked,errors,stop.is_set());messagebox.showinfo('完成','已匯出全部縮圖與索引',parent=win)
+            try:export(p,records,marked,errors,stop.is_set(),hits,scanned);messagebox.showinfo('完成','已匯出全部縮圖與索引',parent=win)
             except Exception as e:messagebox.showerror('錯誤',str(e),parent=win)
     go=ttk.Button(controls,text='產生縮圖',command=start);go.pack(side='left');ttk.Button(controls,text='停止',command=stop.set).pack(side='left');save=ttk.Button(controls,text='匯出縮圖 ZIP',command=save_report,state='disabled');save.pack(side='left');ttk.Button(controls,text='上一頁',command=lambda:move(-1)).pack(side='left');ttk.Button(controls,text='下一頁',command=lambda:move(1)).pack(side='left');ttk.Label(controls,textvariable=paging).pack(side='left')
-    for v in (query,size,bg,only):v.trace_add('write',render)
+    for v in (query,size,bg,only,mode):v.trace_add('write',render)
     def poll():
         nonlocal running
         changed=False
@@ -104,6 +119,8 @@ def window(app):
             try:k,v=q.get_nowait()
             except queue.Empty:break
             if k=='item':records.append(v);changed=True
+            elif k=='evidence':hits.append(v)
+            elif k=='scanned':scanned.append(v)
             elif k=='error':errors.append(v)
             elif k=='progress':status.set(v)
             else:running=False;go.state(['!disabled']);save.state(['!disabled']);status.set(f'{"已停止" if stop.is_set() else "完成"}：{len(records)} 張，錯誤 {len(errors)}');changed=True

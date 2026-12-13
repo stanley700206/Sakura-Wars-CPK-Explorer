@@ -31,7 +31,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 共用按鍵深度定位');win.geometry('650x180');status=tk.StringVar(value='唯讀搜尋所有候選 PAC（不排除重複資源）');ttk.Label(win,textvariable=status,wraplength=620).pack(pady=20);q=queue.Queue();busy=False
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 共用按鍵深度定位');win.geometry('650x180');status=tk.StringVar(value='唯讀搜尋所有候選 PAC（不排除重複資源）');ttk.Label(win,textvariable=status,wraplength=620).pack(pady=20);q=queue.Queue();busy=False
     def start():
         nonlocal busy
         p=filedialog.asksaveasfilename(parent=win,initialfile='Sakura_Common_Button_Report.zip',defaultextension='.zip')

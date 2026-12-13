@@ -4,7 +4,7 @@ import threading,queue,json
 from cpkinspect import inspect,export
 
 def window(app,source=None,target='ui/ui_bt_sol_01_zh.pac'):
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 CPK 深度結構分析（唯讀）');win.geometry('900x650')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 CPK 深度結構分析（唯讀）');win.geometry('900x650')
     path=tk.StringVar(value=source or ''); status=tk.StringVar(value='選擇 CPK 後開始分析');q=queue.Queue();result=None
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=path).pack(side='left',fill='x',expand=True)
     ttk.Button(bar,text='瀏覽',command=lambda:path.set(filedialog.askopenfilename(parent=win,filetypes=[('CPK','*.cpk')]) or path.get())).pack(side='left')

@@ -30,7 +30,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 已知按鍵／字型／多資源替換');win.geometry('1050x600')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 已知按鍵／字型／多資源替換');win.geometry('1050x600')
     items=locate(app.rows);
     from globalui import candidates
     items.extend((r,None) for r in candidates(app.rows) if not any(q==r for q,o in items)); jobs=[]; busy=False; q=queue.Queue()

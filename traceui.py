@@ -8,7 +8,7 @@ from fontui import view
 
 def window(app):
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 按鍵資源追蹤');win.geometry('1050x650')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 按鍵資源追蹤');win.geometry('1050x650')
     query=tk.StringVar(value=TARGET); expected=tk.StringVar(); status=tk.StringVar(value='唯讀分析；不代表實際遊戲載入');q=queue.Queue();stop=threading.Event();result=None;running=False;rows=list(app.rows)
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='目標資源').pack(side='left');ttk.Entry(bar,textvariable=query).pack(side='left',fill='x',expand=True)
     def choose():
