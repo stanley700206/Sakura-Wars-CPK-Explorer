@@ -1,7 +1,7 @@
 """BC7 encoding via user-selected Microsoft DirectXTex texconv; scoped atlas experiment."""
 import io, os, sys, shutil, subprocess, tempfile, struct
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 def find_texconv():
     for p in (Path(sys.executable).parent/'texconv.exe', Path(__file__).parent/'texconv.exe'):
@@ -28,7 +28,14 @@ def xbox_atlas(t):
     # Replace central symbols only; keep original rims and alpha outside the central disks.
     for x,y,letter,color in [(33,34,'A',(91,215,110,255)),(100,34,'B',(255,105,115,255)),(168,34,'B',(165,65,80,255))]:
         d.ellipse(((x-16)*4,(y-16)*4,(x+16)*4,(y+16)*4),fill=(15,18,24,255))
-        def line(points):d.line([(int((x+a)*4),int((y+b)*4)) for a,b in points],fill=color,width=12,joint='curve')
-        if letter=='A':line([(-9,10),(0,-11),(9,10)]);line([(-5,3),(5,3)])
-        else:line([(-8,11),(-8,-11),(2,-11),(8,-7),(8,-3),(2,0),(-8,0)]);line([(2,0),(9,4),(9,8),(3,11),(-8,11)])
+        font=button_font()
+        box=d.textbbox((0,0),letter,font=font)
+        d.text((x*4-(box[0]+box[2])/2,y*4-(box[1]+box[3])/2),letter,font=font,fill=color)
     im.alpha_composite(layer.resize(im.size,Image.Resampling.LANCZOS));return im
+
+
+def button_font():
+    # Use one typeface for every glyph; no font files are distributed.
+    for path in (Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'/'arialbd.ttf', Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')):
+        if path.is_file(): return ImageFont.truetype(str(path),112)
+    return ImageFont.load_default(size=112)
