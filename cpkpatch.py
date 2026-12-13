@@ -3,6 +3,7 @@ import pathlib,struct,shutil,hashlib,os
 from cpk import scan,packet,utf,MAX
 from pac import unpack
 from cpkinspect import blockers
+from gtoc import check as check_gtoc
 
 def digest(b):return hashlib.sha256(b).hexdigest()
 def table_edit(f,off,magic,row,changes):
@@ -42,7 +43,9 @@ def plan(source,name,original,modified):
         f.seek(o)
         if f.read(n)!=a:raise ValueError('原始 PAC 與 CPK 內容不一致')
         h=next(packet(f,0,b'CPK '));toc=h['TocOffset']; entries=list(packet(f,toc,b'TOC '))
-        if blockers(h):raise ValueError('存在額外索引或 CRC，停止替換：'+str(blockers(h)))
+        blocked=blockers(h); group=blocked.pop('GtocOffset',None)
+        if blocked or any(h.get(k) for k in ('CrcMode','TocCrc','GtocCrc','ItocCrc')) or h.get('CrcTable') not in (None,0,(0,0)):raise ValueError('存在額外索引或 CRC，停止替換：'+str(blocked))
+        if group is not None:check_gtoc(f,h)
         ids=[i for i,e in enumerate(entries) if ((e.get('DirName') or '')+'/'+(e.get('FileName') or '')).lstrip('/')==name]
         if len(ids)!=1:raise ValueError('TOC 不唯一')
         e=entries[ids[0]]
@@ -73,6 +76,18 @@ def build(source,name,original,modified,dest,progress=lambda x:None):
         with dest.open('rb') as f:
             f.seek(r['offset'])
             if f.read(len(modified))!=modified:raise ValueError('輸出內容驗證失敗')
+        # Verify all unchanged ranges, including GTOC and ETOC.
+        spans=sorted([(off,off+len(data)) for off,data in edits]+[(r['offset'],r['offset']+len(original))])
+        with source.open('rb') as f,dest.open('rb') as g:
+            pos=0
+            for start,end in spans+[(total,total)]:
+                if start<pos or end>total:raise ValueError('修改範圍重疊或越界')
+                f.seek(pos);g.seek(pos)
+                while pos<start:
+                    n=min(8*1024*1024,start-pos);a=f.read(n);b=g.read(n)
+                    if len(a)!=n or a!=b:raise ValueError('非目標資料驗證失敗')
+                    pos+=n
+                pos=end
         after=source.stat()
         if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):raise ValueError('來源在複製期間變更')
     except BaseException:

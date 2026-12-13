@@ -1,6 +1,7 @@
 """Read-only CPK metadata diagnostics. No resource payload export."""
 import pathlib,struct,json,zipfile
 from cpk import utf,MAX
+from gtoc import analyze,check
 OFFSETS=('ItocOffset','GtocOffset','HtocOffset','HgtocOffset','CrcTableOffset')
 FLAGS=('EnableFileCrc','EnableTocCrc','EnableCrc')
 def blockers(h):
@@ -30,6 +31,12 @@ def inspect(path,target='ui/ui_bt_sol_01_zh.pac'):
         for k in ('TocOffset',)+OFFSETS:
             off=h.get(k)
             if off not in (None,0,0xffffffff,0xffffffffffffffff):section(f,k,off)
+        if h.get('GtocOffset') not in (None,0,0xffffffff,0xffffffffffffffff):
+            try:
+                report['gtoc_nested']=analyze(f,h['GtocOffset'])
+                try:check(f,h);report['gtoc_policy']='experimental link-only schema accepted'
+                except Exception as e:report['gtoc_policy']=str(e)
+            except Exception as e:report['errors'].append('GTOC nested: '+str(e))
     return report
 def export(report,dest):
     with zipfile.ZipFile(dest,'x',zipfile.ZIP_DEFLATED) as z:z.writestr('cpk_structure.json',json.dumps(report,ensure_ascii=False,indent=2))

@@ -7,7 +7,7 @@ from inspectui import window as inspect_window
 
 def window(app):
     if app.busy:return
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.1.9 CPK 實驗替換');win.geometry('850x420')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.0 CPK 實驗替換');win.geometry('850x420')
     name=tk.StringVar(value='ui_bt_sol_01_zh.pac');a=tk.StringVar();b=tk.StringVar();status=tk.StringVar(value='先掃描 CPK，再定位資源'); candidates=[];q=queue.Queue();running=False
     def field(label,var,browse=False):
         bar=ttk.Frame(win);bar.pack(fill='x',padx=12,pady=5);ttk.Label(bar,text=label,width=18).pack(side='left');ttk.Entry(bar,textvariable=var).pack(side='left',fill='x',expand=True)
@@ -28,7 +28,7 @@ def window(app):
         if not lb.curselection():return messagebox.showerror("錯誤","請選擇資源",parent=win)
         r=candidates[lb.curselection()[0]];inspect_window(app,r["archive"],r["name"])
     def check():
-        try:plan(*args());status.set('索引及原始 PAC 比對通過，可建立實驗 CPK')
+        try:plan(*args());status.set('索引及原始 PAC 比對通過，可建立實驗 CPK（尚未驗證遊戲載入）')
         except Exception as e:messagebox.showerror('檢查失敗',str(e),parent=win)
     def create():
         nonlocal running
@@ -36,7 +36,7 @@ def window(app):
             ar=args();plan(*ar);dest=filedialog.asksaveasfilename(parent=win,initialfile=pathlib.Path(ar[0]).stem+'_Xbox_test.cpk',defaultextension='.cpk')
             if not dest:return
             if pathlib.Path(dest).resolve().parent==pathlib.Path(ar[0]).resolve().parent:raise ValueError('請輸出至遊戲資料夾以外，避免被遊戲掃描')
-            if not messagebox.askyesno('確認','建立完整 CPK 副本，可能需要大量磁碟空間。原始檔不修改。',parent=win):return
+            if not messagebox.askyesno('確認','建立完整 CPK 副本，可能需要大量磁碟空間。原始檔不修改。GTOC 相容性仍屬實驗，請勿直接覆蓋遊戲。',parent=win):return
             running=True
             for btn in buttons:btn.state(['disabled'])
             def worker():
