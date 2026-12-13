@@ -19,3 +19,6 @@ Windows 11 唯讀工具。保留 v0.1.0 CPK 掃描、搜尋、報告及取出功
 
 ## v0.1.5 深度資源搜尋
 先掃描所有 CPK，再按「PAC 深度資源搜尋」。預設 UI / 字型範圍，可改全部 PAC 或目前搜尋結果。更新優先沿用既有優先規則。開始後可取消，完成後匯出 Sakura_Deep_Search_Report.zip。報告包含關鍵字命中、疑似引用、全部候選、已掃描清單與錯誤。內部字串為解壓區段中的 ASCII 零結尾名稱，Offset 為區段內位置；引用為命名規則推測，非完整 BINA 指標解析。略過 CPK 外層壓縮及超過 256 MiB 的 PAC；每 PAC 最多 5000 候選，畫面最多 10000，報告包含其餘候選。DDS 資料區以標頭推算排除。原始 CPK 不修改。
+
+## v0.1.6 Xbox 按鍵實驗
+從 Microsoft 官方 https://github.com/microsoft/DirectXTex/releases 下載 Windows x64 texconv.exe，放在 Explorer EXE 同一資料夾，或在程式提示時選擇。工具不隨 ZIP 散布。開啟原始 ui_bt_sol_01_zh.pac，選 split000:4211856 256x128 BC7，按 Xbox 按鍵實驗，確認比較預覽後另存。也可使用 PNG／DDS 替換匯入自製 PNG。另存 PAC 及 .original.bak，原始 CPK 不變；備份可手動還原。尚未支援遊戲載入或 CPK 重建。texconv Windows 實機編碼待驗證。

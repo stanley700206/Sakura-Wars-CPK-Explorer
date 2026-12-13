@@ -8,6 +8,7 @@ from gallery import gallery
 from deepsearch import window as deep_window
 from fontui import view as font_view
 from modtools import encode_png,rebuild,import_dds
+from xbox import find_texconv,encode_bc7,xbox_atlas
 import sys
 KEY='button pad gamepad controller key icon hud ui glyph font input common menu prompt'
 class App:
@@ -15,7 +16,7 @@ class App:
     self.root=root;
     try: root.iconbitmap(str(pathlib.Path(getattr(sys,'_MEIPASS',pathlib.Path(__file__).parent))/'sakura.ico'))
     except tk.TclError: pass
-    root.title('Sakura Wars CPK Explorer v0.1.5'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
+    root.title('Sakura Wars CPK Explorer v0.1.6'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
     style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052'); style.map('TCombobox',fieldbackground=[('readonly','#373343')],foreground=[('readonly','white')]);
     ttk.Label(root,text='新櫻花大戰 CPK 資源探索工具',font=('Microsoft JhengHei',20,'bold')).pack(pady=12)
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12); self.path=tk.StringVar(); ttk.Entry(bar,textvariable=self.path).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='瀏覽',command=self.browse).pack(side='left'); self.go=ttk.Button(bar,text='掃描所有 CPK',command=self.start); self.go.pack(side='left')
@@ -120,7 +121,7 @@ class App:
  def pac_view(self,b,name):
     items=list(textures(b))
     win=tk.Toplevel(self.root);self.icon(win);win.title(name+' — DDS 貼圖');win.geometry('900x620')
-    bar=ttk.Frame(win);bar.pack(fill='x'); status=tk.StringVar(value=f'{len(items)} 張 DDS；以解壓後區塊及偏移識別；BC7 僅預覽及相同標頭 DDS 匯入')
+    bar=ttk.Frame(win);bar.pack(fill='x'); status=tk.StringVar(value=f'{len(items)} 張 DDS；以解壓後區塊及偏移識別；BC7 支援 texconv 編碼（需外部工具）')
     ttk.Label(win,textvariable=status).pack(side='bottom',fill='x')
     body=ttk.Frame(win);body.pack(fill='both',expand=True)
     lb=tk.Listbox(body,width=35,exportselection=False,bg="#302d3b",fg="white",selectbackground="#a34e77");lb.pack(side='left',fill='y')
@@ -155,24 +156,32 @@ class App:
                     s=io.BytesIO();t['image'].save(s,format='PNG');z.writestr(f'{t["part"]}_{t["offset"]}.png',s.getvalue())
                 z.writestr('textures.txt','\n'.join(f'{t["part"]} {t["offset"]} {t["width"]}x{t["height"]} {t["format"]}' for t in items))
         except Exception as e:messagebox.showerror('匯出失敗',str(e),parent=win)
-    def replace():
+    def replace(auto=False):
         t=selected()
         if not t:return
-        p=filedialog.askopenfilename(parent=win,filetypes=[('PNG / DDS','*.png *.dds'),('PNG','*.png'),('DDS','*.dds')])
-        if not p:return
+        p=None if auto else filedialog.askopenfilename(parent=win,filetypes=[('PNG / DDS','*.png *.dds'),('PNG','*.png'),('DDS','*.dds')])
+        if not auto and not p:return
         try:
-            d=import_dds(p,t) if p.lower().endswith('.dds') else encode_png(p,t)
+            if auto and not name.lower().endswith('ui_bt_sol_01_zh.pac'):raise ValueError('請開啟原始 ui_bt_sol_01_zh.pac')
+            if auto or (t['format']=='BC7' and not p.lower().endswith('.dds')):
+                exe=find_texconv() or filedialog.askopenfilename(parent=win,title='選擇 Microsoft DirectXTex texconv.exe',filetypes=[('texconv','texconv.exe')])
+                if not exe:return
+                d=encode_bc7(xbox_atlas(t) if auto else Image.open(p),t,exe)
+            else:d=import_dds(p,t) if p.lower().endswith('.dds') else encode_png(p,t)
             preview=tk.Toplevel(win);self.icon(preview);preview.title('替換前後比較');preview.transient(win)
             for label,im in [('原始',t['image']),('重新編碼後',Image.open(io.BytesIO(d)).convert('RGBA'))]:
                 im=im.copy();im.thumbnail((440,440));frame=ttk.Frame(preview);frame.pack(side='left',padx=8,pady=8);ttk.Label(frame,text=label).pack();photo=ImageTk.PhotoImage(im);w=ttk.Label(frame,image=photo);w.image=photo;w.pack()
+            preview.update_idletasks()
             proceed=messagebox.askyesno('確認','是否建立實驗 PAC？不修改原始檔案。',parent=preview);preview.destroy()
             if not proceed:return
             result=rebuild(b,t,d)
             dest=filedialog.asksaveasfilename(parent=win,initialfile=name+'.modified.pac',defaultextension='.pac')
             if dest:
                 with open(dest,'xb') as f:f.write(result)
+                with open(dest+'.original.bak','xb') as f:f.write(b)
                 messagebox.showinfo('完成','重新解包驗證通過；尚未驗證遊戲載入',parent=win)
         except Exception as e:messagebox.showerror('替換失敗',str(e),parent=win)
+    ttk.Button(bar,text='Xbox 按鍵實驗',command=lambda:replace(True)).pack(side='left')
     ttk.Button(bar,text='PNG／DDS 替換',command=replace).pack(side='left')
     ttk.Button(bar,text='匯出 DDS',command=lambda:save('dds')).pack(side='left');ttk.Button(bar,text='匯出 PNG',command=lambda:save('png')).pack(side='left');ttk.Button(bar,text='全部 PNG ZIP',command=report).pack(side='left'); combo=ttk.Combobox(bar,textvariable=zoom,values=['25%','50%','100%','200%'],state='readonly',width=7);combo.pack(side='left');combo.bind('<<ComboboxSelected>>',show)
     for t in items:lb.insert('end',f'{t["part"]}:{t["offset"]} {t["width"]}x{t["height"]} {t["format"]}')
