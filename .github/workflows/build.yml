@@ -9,10 +9,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install pyinstaller==6.11.1 pillow==11.3.0 lz4==4.4.4
       - run: python -m unittest -v
-      - run: pip install pyinstaller==6.11.1
-      - run: pyinstaller --onefile --windowed --name Sakura_CPK_Explorer_v0.1.0 explorer.py
+      - run: pyinstaller --onefile --windowed --icon sakura.ico --add-data "sakura.ico:." --hidden-import lz4.block --name Sakura_CPK_Explorer_v0.1.1 explorer.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sakura_CPK_Explorer_v0.1.0
+          name: Sakura_CPK_Explorer_v0.1.1
           path: dist/*.exe
