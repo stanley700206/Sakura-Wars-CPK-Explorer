@@ -30,7 +30,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.4 已知按鍵／字型／多資源替換');win.geometry('1050x600')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.5 已知按鍵／字型／多資源替換');win.geometry('1050x600')
     items=locate(app.rows); jobs=[]; busy=False; q=queue.Queue()
     lb=tk.Listbox(win,height=14);lb.pack(fill='both',expand=True)
     for r,o in items:lb.insert('end',f'{Path(r["archive"]).name} | {r["name"]} | split000:{o}')
@@ -47,7 +47,7 @@ def window(app):
     def edit():
         r,o=selected();b=read(r)
         if not any(t['part']=='split000' and t['offset']==o for t in textures(b)):raise ValueError('貼圖位置不符')
-        app.pac_view(b,Path(r['name']).name)
+        app.pac_view(b,Path(r['name']).name,o)
     def add():
         r,o=selected();p=filedialog.askopenfilename(parent=win,filetypes=[('PAC','*.pac')]);
         if not p:return

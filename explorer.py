@@ -15,6 +15,7 @@ from buttontrace import test_atlas
 from traceui import window as trace_window
 from atlasbrowser import window as atlas_window
 from knownui import window as known_window
+from regionedit import edit_dialog
 from xbox import find_texconv,encode_bc7,xbox_atlas
 import sys
 KEY='button pad gamepad controller key icon hud ui glyph font input common menu prompt'
@@ -23,7 +24,7 @@ class App:
     self.root=root;
     try: root.iconbitmap(str(pathlib.Path(getattr(sys,'_MEIPASS',pathlib.Path(__file__).parent))/'sakura.ico'))
     except tk.TclError: pass
-    root.title('Sakura Wars CPK Explorer v0.2.4'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
+    root.title('Sakura Wars CPK Explorer v0.2.5'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
     style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052'); style.map('TCombobox',fieldbackground=[('readonly','#373343')],foreground=[('readonly','white')]);
     ttk.Label(root,text='新櫻花大戰 CPK 資源探索工具',font=('Microsoft JhengHei',20,'bold')).pack(pady=12)
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12); self.path=tk.StringVar(); ttk.Entry(bar,textvariable=self.path).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='瀏覽',command=self.browse).pack(side='left'); self.go=ttk.Button(bar,text='掃描所有 CPK',command=self.start); self.go.pack(side='left')
@@ -130,7 +131,7 @@ class App:
             b=p.read_bytes();name=p.name
         font_view(self,b,name)
     except Exception as e:messagebox.showerror('分析失敗',str(e))
- def pac_view(self,b,name):
+ def pac_view(self,b,name,offset=None):
     items=list(textures(b))
     win=tk.Toplevel(self.root);self.icon(win);win.title(name+' — DDS 貼圖');win.geometry('900x620')
     bar=ttk.Frame(win);bar.pack(fill='x'); status=tk.StringVar(value=f'{len(items)} 張 DDS；以解壓後區塊及偏移識別；BC7 支援 texconv 編碼（需外部工具）')
@@ -168,21 +169,21 @@ class App:
                     s=io.BytesIO();t['image'].save(s,format='PNG');z.writestr(f'{t["part"]}_{t["offset"]}.png',s.getvalue())
                 z.writestr('textures.txt','\n'.join(f'{t["part"]} {t["offset"]} {t["width"]}x{t["height"]} {t["format"]}' for t in items))
         except Exception as e:messagebox.showerror('匯出失敗',str(e),parent=win)
-    def replace(auto=False):
+    def replace(auto=False, edited=None):
         t=selected()
         if not t:return
-        p=None if auto else filedialog.askopenfilename(parent=win,filetypes=[('PNG / DDS','*.png *.dds'),('PNG','*.png'),('DDS','*.dds')])
-        if not auto and not p:return
+        p=None if auto or edited is not None else filedialog.askopenfilename(parent=win,filetypes=[('PNG / DDS','*.png *.dds'),('PNG','*.png'),('DDS','*.dds')])
+        if not auto and edited is None and not p:return
         try:
             if auto is True and not name.lower().endswith('ui_bt_sol_01_zh.pac'):raise ValueError('請開啟原始 ui_bt_sol_01_zh.pac')
-            if auto=="test" and t["format"] in ("DXT1","DXT5"):
+            if (auto=="test" or edited is not None) and t["format"] in ("DXT1","DXT5"):
                 import tempfile
                 with tempfile.TemporaryDirectory() as tmp:
-                    testpath=pathlib.Path(tmp)/"test.png";test_atlas(t).save(testpath);d=encode_png(testpath,t)
-            elif auto or (t['format']=='BC7' and not p.lower().endswith('.dds')):
+                    testpath=pathlib.Path(tmp)/"test.png";(edited if edited is not None else test_atlas(t)).save(testpath);d=encode_png(testpath,t)
+            elif auto or edited is not None or (t['format']=='BC7' and not p.lower().endswith('.dds')):
                 exe=find_texconv() or filedialog.askopenfilename(parent=win,title='選擇 Microsoft DirectXTex texconv.exe',filetypes=[('texconv','texconv.exe')])
                 if not exe:return
-                d=encode_bc7(test_atlas(t) if auto=="test" else xbox_atlas(t) if auto else Image.open(p),t,exe)
+                d=encode_bc7(edited if edited is not None else test_atlas(t) if auto=="test" else xbox_atlas(t) if auto else Image.open(p),t,exe)
             else:d=import_dds(p,t) if p.lower().endswith('.dds') else encode_png(p,t)
             preview=tk.Toplevel(win);self.icon(preview);preview.title('替換前後比較');preview.transient(win)
             for label,im in [('原始',t['image']),('重新編碼後',Image.open(io.BytesIO(d)).convert('RGBA'))]:
@@ -205,11 +206,13 @@ class App:
                     raise
                 messagebox.showinfo('完成',audit,parent=win)
         except Exception as e:messagebox.showerror('替換失敗',str(e),parent=win)
+    ttk.Button(bar,text='區域 Xbox 編輯',command=lambda:edit_dialog(win,selected()['image'],lambda im:replace(edited=im)) if selected() else None).pack(side='left')
     ttk.Button(bar,text='醒目 TEST 貼圖',command=lambda:replace('test')).pack(side='left')
     ttk.Button(bar,text='Xbox 按鍵實驗',command=lambda:replace(True)).pack(side='left')
     ttk.Button(bar,text='PNG／DDS 替換',command=replace).pack(side='left')
     ttk.Button(bar,text='匯出 DDS',command=lambda:save('dds')).pack(side='left');ttk.Button(bar,text='匯出 PNG',command=lambda:save('png')).pack(side='left');ttk.Button(bar,text='全部 PNG ZIP',command=report).pack(side='left'); combo=ttk.Combobox(bar,textvariable=zoom,values=['25%','50%','100%','200%'],state='readonly',width=7);combo.pack(side='left');combo.bind('<<ComboboxSelected>>',show)
     for t in items:lb.insert('end',f'{t["part"]}:{t["offset"]} {t["width"]}x{t["height"]} {t["format"]}')
     lb.bind('<<ListboxSelect>>',show)
-    if items:lb.selection_set(0);show()
+    if items:
+        idx=next((i for i,t in enumerate(items) if t['offset']==offset and t['part']=='split000'),0);lb.selection_set(idx);lb.see(idx);show()
 if __name__=='__main__':App(tk.Tk()).root.mainloop()
