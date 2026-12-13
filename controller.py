@@ -1,32 +1,49 @@
-"""Preset for the verified option atlas; original label anchors remain fixed."""
-from PIL import Image,ImageDraw,ImageFilter
+"""Clean-room option atlas: original anchors, fresh alpha, illustrated controller."""
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFilter,ImageColor
 from xbox import button_font
-from regionedit import COLORS
+
+COLORS={'Y':'#f4ce45','B':'#f05a65','A':'#52d46e','X':'#4aa5f5','LT':'#eeeeee','RS':'#eeeeee'}
+ASSET=Path(__file__).resolve().parent/'assets'/'xbox_controller.png'
 
 def controller_atlas(t):
     if (t['part'],t['offset'],t['width'],t['height'],t['format'])!=('split000',874912,1232,340,'DXT5'):raise ValueError('僅支援已驗證的設定手把貼圖')
-    im=t['image'].copy(); d=ImageDraw.Draw(im)
-    # Replace controller silhouette in its original bounds; preserve external label positions.
-    d.rectangle((325,28,836,300),fill=(0,0,0,0))
-    # Clear old colored halos before drawing the new matching colors.
-    for y in (64,146,230,314):d.rectangle((837,max(0,y-37),950,min(339,y+37)),fill=(0,0,0,0))
-    layer=Image.new('RGBA',im.size); d=ImageDraw.Draw(layer)
-    d.polygon([(398,77),(450,56),(710,56),(770,77),(801,139),(829,244),(811,281),(775,294),(741,278),(694,224),(470,224),(421,278),(386,294),(350,281),(336,244),(363,139)],fill='#302e30',outline='#a49e91',width=3)
-    for x in (440,725):d.rounded_rectangle((x-31,35,x+31,85),radius=20,fill='#555357',outline='#aaa59b',width=2)
-    def badge(x,y,r,label,color='white'):
-        d.ellipse((x-r,y-r,x+r,y+r),fill='#18191d',outline=color,width=2)
-        d.text((x,y),label,font=button_font().font_variant(size=max(10,int(r*1.25))),fill=color,anchor='mm')
-    for x,y in [(438,139),(550,205)]:
-        d.ellipse((x-29,y-29,x+29,y+29),fill='#444347',outline='#99958d',width=2);d.ellipse((x-21,y-21,x+21,y+21),fill='#29292c',outline='#777777',width=2)
-    d.rounded_rectangle((475,145,515,185),radius=5,fill='#191a1d');d.rectangle((488,145,502,185),fill='#555555');d.rectangle((475,158,515,172),fill='#555555')
-    badge(583,104,17,'X');badge(550,133,10,'≡');badge(615,133,10,'≡')
-    for x,y,s in [(729,137,'Y'),(764,169,'B'),(729,201,'A'),(694,169,'X')]:badge(x,y,15,s,COLORS[s])
-    for x,y,end in [(729,137,(855,64)),(764,169,(855,146)),(729,201,(855,230)),(694,169,(855,314))]:d.line((x+15,y,*end),fill='#a49e91',width=2)
-    im.alpha_composite(layer)
-    glow=Image.new('RGBA',im.size);g=ImageDraw.Draw(glow)
-    for y,s in [(64,'Y'),(146,'B'),(230,'A'),(314,'X')]:g.ellipse((855,y-24,903,y+24),fill=COLORS[s])
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(12)))
+    S=3; size=(1232*S,340*S)
+    im=Image.new('RGBA',size); d=ImageDraw.Draw(im)
+    def line(points):d.line([(round(x*S),round(y*S)) for x,y in points],fill=(165,153,123,255),width=3*S,joint='curve')
+    # Original label baselines and icon centers; new routes terminate at actual controls.
+    line([(2,41),(390,41)])
+    line([(2,337),(490,337)])
+    for y in (85,169,253,337):line([(1230,y),(850,y)])
+    art=Image.open(ASSET).convert('RGBA'); art=art.resize((440*S,295*S),Image.Resampling.LANCZOS)
+    im.alpha_composite(art,(350*S,27*S))
     d=ImageDraw.Draw(im)
-    for x,y,r,s in [(879,64,17,'Y'),(879,146,23,'B'),(879,230,23,'A'),(879,314,17,'X'),(27,18,17,'LT'),(27,314,17,'RS')]:badge(x,y,r,s,COLORS.get(s,'white'))
-    # badge closure draws on layer? d is rebound to im above.
-    return im
+    line([(850,85),(713,90)])
+    line([(850,169),(745,123)])
+    line([(850,253),(714,155)])
+    line([(850,337),(670,275),(662,143)])
+    line([(390,41),(445,43)])
+    line([(490,337),(634,224)])
+    # Replace the complete button faces, not just their lettering. Draw after
+    # connector lines so no line can cross a glyph.
+    for x,y,s in [(693,91,'Y'),(662,123,'X'),(725,123,'B'),(694,155,'A')]:
+        for r,c in [(20,(19,20,23,255)),(18,(80,82,86,255)),(16,(12,13,15,255))]:
+            d.ellipse(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),fill=c)
+        for r in range(15,0,-1):
+            v=round(24+12*(15-r)/15)
+            d.ellipse(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),fill=(v,v,v+2,255))
+        font=button_font().font_variant(size=23*S)
+        b=d.textbbox((0,0),s,font=font)
+        d.text((x*S-(b[0]+b[2])/2,y*S-(b[1]+b[3])/2),s,font=font,fill=COLORS[s])
+    glow=Image.new('RGBA',size); g=ImageDraw.Draw(glow)
+    for y,s in [(62,'Y'),(146,'B'),(230,'A'),(314,'X')]:
+        from PIL import ImageColor
+        g.ellipse(((879-19)*S,(y-19)*S,(879+19)*S,(y+19)*S),fill=(*ImageColor.getrgb(COLORS[s]),85))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(5*S)))
+    d=ImageDraw.Draw(im)
+    for x,y,s in [(879,62,'Y'),(879,146,'B'),(879,230,'A'),(879,314,'X'),(27,19,'LT'),(27,314,'RS')]:
+        r=17; color=COLORS[s]
+        d.ellipse(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),fill=(20,22,26,255),outline=color,width=2*S)
+        font=button_font().font_variant(size=(21 if len(s)==1 else 15)*S)
+        b=d.textbbox((0,0),s,font=font);d.text((x*S-(b[0]+b[2])/2,y*S-(b[1]+b[3])/2),s,font=font,fill=color)
+    return im.resize((1232,340),Image.Resampling.LANCZOS)

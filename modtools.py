@@ -4,13 +4,28 @@ from PIL import Image
 import lz4.block
 from pac import unpack,textures,u,q,MAX
 
+def pad_bc3_transparent(im):
+    im=im.copy(); px=im.load(); w,h=im.size
+    for y in range(0,h,4):
+        for x in range(0,w,4):
+            coords=[(i,j) for j in range(y,min(y+4,h)) for i in range(x,min(x+4,w))]
+            visible=[(i,j,px[i,j]) for i,j in coords if px[i,j][3]>=32]
+            if not visible: continue
+            for i,j in coords:
+                if px[i,j][3]==0:
+                    _,_,c=min(visible,key=lambda v:(v[0]-i)**2+(v[1]-j)**2)
+                    px[i,j]=(*c[:3],0)
+    return im
+
 def encode_png(path,t):
     im=Image.open(path).convert('RGBA')
     if im.size!=(t['width'],t['height']):raise ValueError('圖片尺寸不符')
     if t['format'] not in ('DXT1','DXT5'):raise ValueError('僅支援單層 DXT1 / DXT5')
     payload=[]
     for i in range(max(1,u(t['data'],28))):
-        out=io.BytesIO();im.resize((max(1,im.width>>i),max(1,im.height>>i)),Image.Resampling.LANCZOS).save(out,format='DDS',pixel_format=t['format']); raw=out.getvalue()
+        out=io.BytesIO(); level=im.resize((max(1,im.width>>i),max(1,im.height>>i)),Image.Resampling.LANCZOS)
+        if (t.get('part'),t.get('offset'),t['width'],t['height'],t['format'])==('split000',874912,1232,340,'DXT5'): level=pad_bc3_transparent(level)
+        level.save(out,format='DDS',pixel_format=t['format']); raw=out.getvalue()
         if raw[84:88]!=t['data'][84:88]:raise ValueError('DDS 編碼格式不符')
         payload.append(raw[128:])
     result=t['data'][:128]+b''.join(payload)

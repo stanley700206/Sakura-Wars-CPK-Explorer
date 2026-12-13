@@ -7,7 +7,7 @@ from inspectui import window as inspect_window
 
 def window(app):
     if app.busy:return
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.6 CPK 實驗替換');win.geometry('850x420')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 CPK 實驗替換');win.geometry('850x420')
     name=tk.StringVar(value='ui_bt_sol_01_zh.pac');a=tk.StringVar();b=tk.StringVar();status=tk.StringVar(value='先掃描 CPK，再定位資源'); candidates=[];q=queue.Queue();running=False
     def field(label,var,browse=False):
         bar=ttk.Frame(win);bar.pack(fill='x',padx=12,pady=5);ttk.Label(bar,text=label,width=18).pack(side='left');ttk.Entry(bar,textvariable=var).pack(side='left',fill='x',expand=True)
@@ -19,9 +19,14 @@ def window(app):
         for r in candidates:lb.insert('end',f"{pathlib.Path(r['archive']).name} | {r['name']} | {r['size']:,} bytes")
         if len(candidates)==1:lb.selection_set(0)
         status.set(f'找到 {len(candidates)} 筆；請選擇正確封包')
+    def invalidate(*_):
+        candidates.clear();lb.delete(0,'end');status.set('資源名稱已變更，請重新定位資源')
+    name.trace_add('write',invalidate)
     def args():
         if not lb.curselection():raise ValueError('請選擇資源')
-        r=candidates[lb.curselection()[0]];paths=[pathlib.Path(v.get()) for v in (a,b)]
+        r=candidates[lb.curselection()[0]]
+        if r['name'].rsplit('/',1)[-1].casefold()!=name.get().strip().casefold() and r['name'].casefold()!=name.get().strip().casefold():raise ValueError('資源名稱已變更，請重新定位')
+        paths=[pathlib.Path(v.get()) for v in (a,b)]
         if any(not p.is_file() or p.stat().st_size>MAX for p in paths):raise ValueError('請選擇有效 PAC')
         return r['archive'],r['name'],*(p.read_bytes() for p in paths)
     def diagnose():

@@ -30,10 +30,12 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.6 已知按鍵／字型／多資源替換');win.geometry('1050x600')
-    items=locate(app.rows); jobs=[]; busy=False; q=queue.Queue()
-    lb=tk.Listbox(win,height=14);lb.pack(fill='both',expand=True)
-    for r,o in items:lb.insert('end',f'{Path(r["archive"]).name} | {r["name"]} | split000:{o}')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.2.9 已知按鍵／字型／多資源替換');win.geometry('1050x600')
+    items=locate(app.rows);
+    from globalui import candidates
+    items.extend((r,None) for r in candidates(app.rows) if not any(q==r for q,o in items)); jobs=[]; busy=False; q=queue.Queue()
+    lb=tk.Listbox(win,height=14,exportselection=False);lb.pack(fill='both',expand=True)
+    for r,o in items:lb.insert('end',f'{Path(r["archive"]).name} | {r["name"]} | {"全部 DDS" if o is None else o}')
     queuebox=tk.Listbox(win,height=5);queuebox.pack(fill='x');status=tk.StringVar(value='選取已知資源；編輯後將修改 PAC 加入佇列');ttk.Label(win,textvariable=status).pack(fill='x')
     def selected():
         if not lb.curselection():raise ValueError('請選取資源')
@@ -46,7 +48,7 @@ def window(app):
         return run
     def edit():
         r,o=selected();b=read(r)
-        if not any(t['part']=='split000' and t['offset']==o for t in textures(b)):raise ValueError('貼圖位置不符')
+        if o is not None and not any(t['part']=='split000' and t['offset']==o for t in textures(b)):raise ValueError('貼圖位置不符')
         app.pac_view(b,Path(r['name']).name,o)
     def add():
         r,o=selected();p=filedialog.askopenfilename(parent=win,filetypes=[('PAC','*.pac')]);
