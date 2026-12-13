@@ -1,4 +1,4 @@
-# Sakura Wars CPK Explorer v0.1.1
+# Sakura Wars CPK Explorer v0.1.3
 Windows 11 唯讀工具。保留 v0.1.0 CPK 掃描、搜尋、報告及取出功能。新增 PACx402L split LZ4 解壓、DDS DXT1/3/5 掃描、預覽、縮放、DDS/PNG/全部 PNG ZIP 匯出。可直接開啟 PAC 或雙擊 CPK 清單中的 PAC。原始檔不修改。貼圖以區塊及解壓偏移識別，尚非完整具名 PAC 目錄解析。其他 PAC 版本、CRILAYLA、GNF 解碼及重新封包尚未支援。單一 PAC/解壓區塊上限 256 MiB。
 
 將本包檔案上傳既有 GitHub repository，更新 .github/workflows/build.yml，Actions > Build Windows EXE > Run workflow > main，完成後從 Artifacts 下載 EXE。使用者無須安裝 Python。測試使用五個真實 PAC 樣本，成功解出 11 張 DDS；樣本未包含於本包。Windows GUI 及 Actions 尚待實測。
@@ -9,3 +9,7 @@ Windows 11 唯讀工具。保留 v0.1.0 CPK 掃描、搜尋、報告及取出功
 - PNG 替換／實驗封包：同尺寸 DXT1/DXT5，重建 mipmap，保留 DDS 標頭；只支援 split 貼圖。輸出新 PAC 並重新解包逐位元組驗證，禁止覆寫既有檔案。未驗證遊戲載入，不提供 CPK 重封包。
 - 子視窗圖示、深色清單、透明棋盤格。
 - GitHub Actions 手動執行 Build Windows EXE。不要上傳遊戲 PAC/CPK。
+
+## v0.1.3
+新增 DX10 BC7 (DXGI 98/99) 貼圖預覽與匯出、相同標頭及長度的 DDS 匯入、替換前後比較。PNG 編碼仍限 DXT1/DXT5；BC7 PNG 編碼尚未支援。每次另存一張替換貼圖，可重新開啟輸出 PAC 繼續修改。保留原始 CPK，不覆寫既有輸出。內部名稱仍以區塊與偏移識別；完整具名目錄及未知 chunk 格式尚未解析。實際遊戲載入與 Windows GUI 尚未驗證。
+真實樣本：7 個 PAC 共 58 張貼圖（含 19 張新增 BC7），每個 PAC 第一張貼圖重新封裝並解包比對成功；BC7 樣本使用原始 DDS 做 round-trip，未驗證修改後 BC7 的遊戲顯示。樣本不包含於原始碼 ZIP。

@@ -52,8 +52,14 @@ def textures(b):
             p=m.start()
             if p+128>len(data) or u(data,p+4)!=124 or u(data,p+76)!=32:continue
             h,w=u(data,p+12),u(data,p+16); mip=max(1,u(data,p+28)); fmt=data[p+84:p+88]
-            if fmt not in (b'DXT1',b'DXT3',b'DXT5') or not 0<w<=16384 or not 0<h<=16384 or mip>16:continue
-            size=128+sum(max(1,(max(1,w>>i)+3)//4)*max(1,(max(1,h>>i)+3)//4)*(8 if fmt==b'DXT1' else 16) for i in range(mip))
+            header=128
+            if fmt==b'DX10':
+                if p+148>len(data):continue
+                dx,dim,misc,arr,alpha=struct.unpack_from('<5I',data,p+128)
+                if dx not in (98,99) or dim!=3 or arr!=1 or misc&4:continue
+                fmt=b'BC7';header=148
+            if fmt not in (b'DXT1',b'DXT3',b'DXT5',b'BC7') or not 0<w<=16384 or not 0<h<=16384 or mip>16:continue
+            size=header+sum(max(1,(max(1,w>>i)+3)//4)*max(1,(max(1,h>>i)+3)//4)*(8 if fmt==b'DXT1' else 16) for i in range(mip))
             if p+size>len(data):continue
             raw=data[p:p+size]; im=Image.open(io.BytesIO(raw));im.load()
-            yield dict(part=part,offset=p,width=w,height=h,format=fmt.decode(),data=raw,image=im.convert('RGBA'))
+            yield dict(part=part,offset=p,width=w,height=h,format=fmt.decode(),header=header,mips=mip,data=raw,image=im.convert('RGBA'))

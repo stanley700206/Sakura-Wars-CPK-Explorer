@@ -17,8 +17,17 @@ def encode_png(path,t):
     if len(result)!=len(t['data']):raise ValueError('DDS 長度不符')
     return result
 
+def import_dds(path,t):
+    from pathlib import Path
+    p=Path(path)
+    if p.stat().st_size!=len(t['data']):raise ValueError('DDS 長度不符')
+    raw=p.read_bytes(); h=t.get('header',128)
+    if raw[:h]!=t['data'][:h]:raise ValueError('DDS 標頭須與原始檔完全一致')
+    im=Image.open(io.BytesIO(raw));im.load()
+    return raw
+
 def rebuild(b,t,dds):
-    if len(dds)!=len(t['data']) or dds[:128]!=t['data'][:128]:raise ValueError('DDS 標頭或長度不符')
+    if len(dds)!=len(t['data']) or dds[:t.get('header',128)]!=t['data'][:t.get('header',128)]:raise ValueError('DDS 標頭或長度不符')
     parts=dict(unpack(b)); name=t['part']; p=t['offset']; old=parts[name]
     if old[p:p+len(dds)]!=t['data']:raise ValueError('來源不符')
     if name=='root':raise ValueError('暫不支援 root 貼圖修改')
