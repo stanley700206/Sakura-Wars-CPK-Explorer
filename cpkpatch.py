@@ -45,14 +45,22 @@ def plan(source,name,original,modified):
         h=next(packet(f,0,b'CPK '));toc=h['TocOffset']; entries=list(packet(f,toc,b'TOC '))
         blocked=blockers(h); group=blocked.pop('GtocOffset',None)
         if blocked or any(h.get(k) for k in ('CrcMode','TocCrc','GtocCrc','ItocCrc')) or h.get('CrcTable') not in (None,0,(0,0)):raise ValueError('存在額外索引或 CRC，停止替換：'+str(blocked))
-        if group is not None:check_gtoc(f,h)
+        if group is not None:check_gtoc(f,h,entries)
         ids=[i for i,e in enumerate(entries) if ((e.get('DirName') or '')+'/'+(e.get('FileName') or '')).lstrip('/')==name]
         if len(ids)!=1:raise ValueError('TOC 不唯一')
         e=entries[ids[0]]
         if any('crc' in k.lower() or 'hash' in k.lower() for k in e):raise ValueError('TOC 含校驗欄位')
         changes={'FileSize':len(b),'ExtractSize':len(b)}
         edits=[table_edit(f,toc,b'TOC ',ids[0],changes)]
-        delta=len(b)-n; hc={k:h[k]+delta for k in ('EnabledPackedSize','EnabledDataSize') if isinstance(h.get(k),int) and h[k]>=n and h[k]!=0xffffffffffffffff}
+        delta=len(b)-n; hc={}
+        for k,field in [('EnabledPackedSize','FileSize'),('EnabledDataSize','ExtractSize')]:
+            value=h.get(k)
+            if value in (None,0,0xffffffffffffffff):continue
+            summed=sum(q[field] for q in entries)
+            # Update only when the meaning is supported by the live TOC.
+            if value==summed:hc[k]=value+delta
+            elif group is not None and value==2*summed:hc[k]=value+2*delta
+            else:raise ValueError(f'Header {k}={value} 與 TOC 合計 {summed} 不符；請匯出深度分析 ZIP')
         if hc:edits.append(table_edit(f,0,b'CPK ',0,hc))
     return r,edits,rows
 

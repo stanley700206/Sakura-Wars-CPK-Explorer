@@ -18,12 +18,14 @@ def inspect(path,target='ui/ui_bt_sol_01_zh.pac'):
         try:
             h,b=read(f,off);s.update(magic=h[:4].decode('ascii','replace'),packet_size=len(b),encrypted=b[:4]!=b'@UTF')
             rows=utf(b); first=next(rows,None);s['first_row']=first;s['columns']=list(first or {});s['row_count']=1 if first is not None else 0
-            matches=[]
+            matches=[]; sums={'FileSize':0,'ExtractSize':0}
             def visit(r):
+                for k in sums:
+                    if isinstance(r.get(k),int):sums[k]+=r[k]
                 if ((r.get('DirName') or '')+'/'+(r.get('FileName') or '')).lstrip('/')==target:matches.append(r)
             if first is not None:visit(first)
             for r in rows:s['row_count']+=1;visit(r)
-            s['target_rows']=matches;s['checksum_columns']=[k for k in s['columns'] if 'crc' in k.lower() or 'hash' in k.lower()]
+            s['size_sums']=sums;s['target_rows']=matches;s['checksum_columns']=[k for k in s['columns'] if 'crc' in k.lower() or 'hash' in k.lower()]
         except Exception as e:s['error']=str(e);report['errors'].append(f'{key}: {e}')
         return s
     with p.open('rb') as f:
