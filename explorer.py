@@ -3,7 +3,9 @@ from tkinter import ttk,filedialog,messagebox
 import pathlib,threading,queue,csv,zipfile,io,collections,re
 from cpk import scan,extract
 from pac import textures,MAX
-from PIL import Image,ImageTk
+from PIL import Image,ImageTk,ImageDraw
+from gallery import gallery
+from modtools import encode_png,rebuild
 import sys
 KEY='button pad gamepad controller key icon hud ui glyph font input common menu prompt'
 class App:
@@ -11,15 +13,18 @@ class App:
     self.root=root;
     try: root.iconbitmap(str(pathlib.Path(getattr(sys,'_MEIPASS',pathlib.Path(__file__).parent))/'sakura.ico'))
     except tk.TclError: pass
-    root.title('Sakura Wars CPK Explorer v0.1.1'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
-    style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052');
+    root.title('Sakura Wars CPK Explorer v0.1.2'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
+    style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052'); style.map('TCombobox',fieldbackground=[('readonly','#373343')],foreground=[('readonly','white')]);
     ttk.Label(root,text='新櫻花大戰 CPK 資源探索工具',font=('Microsoft JhengHei',20,'bold')).pack(pady=12)
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12); self.path=tk.StringVar(); ttk.Entry(bar,textvariable=self.path).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='瀏覽',command=self.browse).pack(side='left'); self.go=ttk.Button(bar,text='掃描所有 CPK',command=self.start); self.go.pack(side='left')
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); self.query=tk.StringVar(value=KEY); ttk.Entry(bar,textvariable=self.query).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='搜尋（任一關鍵字）',command=self.filter).pack(side='left'); ttk.Button(bar,text='全部資源',command=lambda:self.preset('')).pack(side='left'); ttk.Button(bar,text='貼圖／字型',command=lambda:self.preset('.dds .gnf .gtf .png .fnt .font .tex')).pack(side='left')
     frame=ttk.Frame(root); frame.pack(fill='both',expand=True,padx=12); self.tree=ttk.Treeview(frame,columns=('archive','size','raw'),show='tree headings',selectmode='browse'); self.tree.heading('#0',text='資源路徑'); self.tree.column('#0',width=420); 
     for k,t in [('archive','封包'),('size','儲存大小'),('raw','原始大小')]: self.tree.heading(k,text=t); self.tree.column(k,width=100)
     scroll=ttk.Scrollbar(frame,command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); self.tree.pack(fill='both',expand=True)
-    bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); ttk.Button(bar,text='匯出分析報告 ZIP',command=self.report).pack(side='left'); ttk.Button(bar,text='取出選取資源',command=self.save).pack(side='left'); ttk.Button(bar,text='瀏覽選取 PAC 貼圖',command=self.open_selected).pack(side='left'); ttk.Button(bar,text='開啟 PAC 檔案',command=self.open_pac).pack(side='left'); self.status=tk.StringVar(value='請選擇 CUSA13384 或 disk 資料夾'); ttk.Label(root,textvariable=self.status,wraplength=1000).pack(pady=5); ttk.Label(root,text='唯讀掃描｜不修改原始 CPK｜壓縮資源僅取出原始封包內容').pack(pady=6); root.after(100,self.poll); self.tree.bind('<Double-1>',lambda e:self.open_selected())
+    bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); ttk.Button(bar,text='匯出分析報告 ZIP',command=self.report).pack(side='left'); ttk.Button(bar,text='取出選取資源',command=self.save).pack(side='left'); ttk.Button(bar,text='瀏覽選取 PAC 貼圖',command=self.open_selected).pack(side='left'); ttk.Button(bar,text='開啟 PAC 檔案',command=self.open_pac).pack(side='left'); ttk.Button(bar,text='批次貼圖總覽',command=lambda:gallery(self) if not self.busy else None).pack(side='left'); self.priority=tk.BooleanVar(value=True); ttk.Checkbutton(bar,text='批次更新優先',variable=self.priority).pack(side='left'); self.status=tk.StringVar(value='請選擇 CUSA13384 或 disk 資料夾'); ttk.Label(root,textvariable=self.status,wraplength=1000).pack(pady=5); ttk.Label(root,text='唯讀掃描｜不修改原始 CPK｜壓縮資源僅取出原始封包內容').pack(pady=6); root.after(100,self.poll); self.tree.bind('<Double-1>',lambda e:self.open_selected())
+ def icon(self,win):
+    try:win.iconbitmap(str(pathlib.Path(getattr(sys,"_MEIPASS",pathlib.Path(__file__).parent))/"sakura.ico"))
+    except tk.TclError:pass
  def browse(self):
     p=filedialog.askdirectory();
     if p:self.path.set(p)
@@ -93,11 +98,11 @@ class App:
     except Exception as e:messagebox.showerror('PAC 解析失敗',str(e))
  def pac_view(self,b,name):
     items=list(textures(b))
-    win=tk.Toplevel(self.root);win.title(name+' — DDS 貼圖');win.geometry('900x620')
+    win=tk.Toplevel(self.root);self.icon(win);win.title(name+' — DDS 貼圖');win.geometry('900x620')
     bar=ttk.Frame(win);bar.pack(fill='x'); status=tk.StringVar(value=f'{len(items)} 張 DDS；以解壓後區塊及偏移識別')
     ttk.Label(win,textvariable=status).pack(side='bottom',fill='x')
     body=ttk.Frame(win);body.pack(fill='both',expand=True)
-    lb=tk.Listbox(body,width=35,exportselection=False);lb.pack(side='left',fill='y')
+    lb=tk.Listbox(body,width=35,exportselection=False,bg="#302d3b",fg="white",selectbackground="#a34e77");lb.pack(side='left',fill='y')
     canvas=tk.Canvas(body,bg='#555555'); sy=ttk.Scrollbar(body,orient='vertical',command=canvas.yview);sy.pack(side='right',fill='y'); sx=ttk.Scrollbar(body,orient='horizontal',command=canvas.xview);sx.pack(side='bottom',fill='x');canvas.configure(yscrollcommand=sy.set,xscrollcommand=sx.set);canvas.pack(fill='both',expand=True)
     zoom=tk.StringVar(value='50%')
     def selected():return items[lb.curselection()[0]] if lb.curselection() else None
@@ -105,7 +110,11 @@ class App:
         t=selected()
         if not t:return
         im=t['image']; z=int(zoom.get()[:-1])/100; im=im.resize((max(1,int(im.width*z)),max(1,int(im.height*z))))
-        canvas.photo=ImageTk.PhotoImage(im);canvas.delete('all');canvas.create_image(0,0,anchor='nw',image=canvas.photo);canvas.configure(scrollregion=(0,0,im.width,im.height))
+        bg=Image.new('RGBA',im.size,'#666666'); draw=ImageDraw.Draw(bg)
+        for y in range(0,im.height,16):
+            for x in range(0,im.width,16):
+                if (x//16+y//16)%2:draw.rectangle((x,y,x+15,y+15),fill='#999999')
+        bg.alpha_composite(im);canvas.photo=ImageTk.PhotoImage(bg);canvas.delete('all');canvas.create_image(0,0,anchor='nw',image=canvas.photo);canvas.configure(scrollregion=(0,0,im.width,im.height))
     def save(fmt):
         t=selected()
         if not t:return
@@ -125,6 +134,19 @@ class App:
                     s=io.BytesIO();t['image'].save(s,format='PNG');z.writestr(f'{t["part"]}_{t["offset"]}.png',s.getvalue())
                 z.writestr('textures.txt','\n'.join(f'{t["part"]} {t["offset"]} {t["width"]}x{t["height"]} {t["format"]}' for t in items))
         except Exception as e:messagebox.showerror('匯出失敗',str(e),parent=win)
+    def replace():
+        t=selected()
+        if not t:return
+        p=filedialog.askopenfilename(parent=win,filetypes=[('PNG','*.png')])
+        if not p:return
+        try:
+            d=encode_png(p,t); result=rebuild(b,t,d)
+            dest=filedialog.asksaveasfilename(parent=win,initialfile=name+'.modified.pac',defaultextension='.pac')
+            if dest:
+                with open(dest,'xb') as f:f.write(result)
+                messagebox.showinfo('完成','重新解包驗證通過；尚未驗證遊戲載入',parent=win)
+        except Exception as e:messagebox.showerror('替換失敗',str(e),parent=win)
+    ttk.Button(bar,text='PNG 替換／實驗封包',command=replace).pack(side='left')
     ttk.Button(bar,text='匯出 DDS',command=lambda:save('dds')).pack(side='left');ttk.Button(bar,text='匯出 PNG',command=lambda:save('png')).pack(side='left');ttk.Button(bar,text='全部 PNG ZIP',command=report).pack(side='left'); combo=ttk.Combobox(bar,textvariable=zoom,values=['25%','50%','100%','200%'],state='readonly',width=7);combo.pack(side='left');combo.bind('<<ComboboxSelected>>',show)
     for t in items:lb.insert('end',f'{t["part"]}:{t["offset"]} {t["width"]}x{t["height"]} {t["format"]}')
     lb.bind('<<ListboxSelect>>',show)
