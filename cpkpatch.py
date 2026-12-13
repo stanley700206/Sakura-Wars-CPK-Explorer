@@ -1,0 +1,80 @@
+"""Conservative named-TOC copy-only patcher; never writes source."""
+import pathlib,struct,shutil,hashlib,os
+from cpk import scan,packet,utf,MAX
+from pac import unpack
+
+def digest(b):return hashlib.sha256(b).hexdigest()
+def table_edit(f,off,magic,row,changes):
+    f.seek(off); h=f.read(16); n=struct.unpack_from('<Q',h,8)[0]
+    if h[:4]!=magic or not 32<=n<=MAX:raise ValueError('不支援的索引')
+    b=bytearray(f.read(n)); encrypted=b[:4]!=b'@UTF'
+    def crypt():
+        m=0x655f
+        for i in range(len(b)):b[i]^=m&255;m=(m*0x4115)&0xffffffff
+    if encrypted:crypt()
+    records=list(utf(b)); ro,st,da=struct.unpack_from('>III',b,8);ro+=8;st+=8;da+=8
+    nc,w=struct.unpack_from('>HH',b,24);p=32;rp=ro+row*w;done=set()
+    for _ in range(nc):
+        flag=b[p]; no=struct.unpack_from('>I',b,p+1)[0];p+=5;k=b[st+no:b.index(0,st+no,da)].decode();t=flag&15;s=flag&240
+        fmt={0:'B',1:'b',2:'H',3:'h',4:'I',5:'i',6:'Q',7:'q',8:'f',9:'d',10:'I',11:'II'}[t];sz=struct.calcsize('>'+fmt)
+        pos=rp if s==0x50 else p if s==0x30 else None
+        if k in changes and records[row][k]!=changes[k]:
+            if pos is None or (s==0x30 and len(records)!=1) or t>7:raise ValueError('無法安全修改索引欄位 '+k)
+            struct.pack_into('>'+fmt,b,pos,changes[k]);done.add(k)
+        if s==0x50:rp+=sz
+        elif s==0x30:p+=sz
+    if any(records[row].get(k)!=v and k not in done for k,v in changes.items()):raise ValueError('缺少可修改欄位')
+    if encrypted:crypt()
+    return off+16,bytes(b)
+
+def plan(source,name,original,modified):
+    source=pathlib.Path(source).resolve(); a=original;b=modified
+    if len(b)>len(a) or a==b:raise ValueError('僅支援較小或等長的不同 PAC')
+    x,y=dict(unpack(a)),dict(unpack(b))
+    if x.keys()!=y.keys() or any(len(x[k])!=len(y[k]) for k in x):raise ValueError('PAC 解壓結構不一致')
+    rows=list(scan(source)); matches=[r for r in rows if r['name']==name]
+    if len(matches)!=1:raise ValueError('資源不唯一')
+    r=matches[0];o=r['offset'];n=r['size']
+    if n!=len(a) or r['raw']!=n:raise ValueError('CPK 資源大小不符或有外層壓縮')
+    if any(q is not r and q['offset']<o+n and q['offset']+q['size']>o for q in rows):raise ValueError('資源區段重疊')
+    with source.open('rb') as f:
+        f.seek(o)
+        if f.read(n)!=a:raise ValueError('原始 PAC 與 CPK 內容不一致')
+        h=next(packet(f,0,b'CPK '));toc=h['TocOffset']; entries=list(packet(f,toc,b'TOC '))
+        if any(h.get(k) not in (None,0,0xffffffff,0xffffffffffffffff) for k in ('ItocOffset','GtocOffset','HtocOffset','HgtocOffset','CrcTableOffset')) or any(h.get(k) for k in ('EnableFileCrc','EnableTocCrc','EnableCrc')):raise ValueError('存在額外索引或 CRC，停止替換')
+        ids=[i for i,e in enumerate(entries) if ((e.get('DirName') or '')+'/'+(e.get('FileName') or '')).lstrip('/')==name]
+        if len(ids)!=1:raise ValueError('TOC 不唯一')
+        e=entries[ids[0]]
+        if any('crc' in k.lower() or 'hash' in k.lower() for k in e):raise ValueError('TOC 含校驗欄位')
+        changes={'FileSize':len(b),'ExtractSize':len(b)}
+        edits=[table_edit(f,toc,b'TOC ',ids[0],changes)]
+        delta=len(b)-n; hc={k:h[k]+delta for k in ('EnabledPackedSize','EnabledDataSize') if isinstance(h.get(k),int) and h[k]>=n and h[k]!=0xffffffffffffffff}
+        if hc:edits.append(table_edit(f,0,b'CPK ',0,hc))
+    return r,edits,rows
+
+def build(source,name,original,modified,dest,progress=lambda x:None):
+    source=pathlib.Path(source).resolve();dest=pathlib.Path(dest).resolve()
+    if dest==source or dest.exists():raise ValueError('輸出必須是不存在的新檔案')
+    r,edits,rows=plan(source,name,original,modified); before=source.stat(); total=before.st_size
+    if shutil.disk_usage(dest.parent).free<total:raise ValueError('磁碟空間不足')
+    created=False
+    try:
+        with source.open('rb') as f,dest.open('xb') as g:
+            created=True; copied=0
+            while True:
+                data=f.read(8*1024*1024)
+                if not data:break
+                g.write(data);copied+=len(data);progress(copied/total)
+            for off,data in edits:g.seek(off);g.write(data)
+            g.seek(r['offset']);g.write(modified);g.write(bytes(len(original)-len(modified)));g.flush();os.fsync(g.fileno())
+        expected=[dict(q,archive=str(dest),size=len(modified),raw=len(modified)) if q==r else dict(q,archive=str(dest)) for q in rows]
+        if list(scan(dest))!=expected:raise ValueError('輸出索引驗證失敗')
+        with dest.open('rb') as f:
+            f.seek(r['offset'])
+            if f.read(len(modified))!=modified:raise ValueError('輸出內容驗證失敗')
+        after=source.stat()
+        if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):raise ValueError('來源在複製期間變更')
+    except BaseException:
+        if created:dest.unlink(missing_ok=True)
+        raise
+    return f'驗證通過：{name}\n原始 CPK 未修改\n輸出：{dest}\nSHA256 PAC：{digest(modified)}\n尚未驗證遊戲載入'
