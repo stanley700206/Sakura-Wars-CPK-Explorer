@@ -3,10 +3,11 @@ from tkinter import ttk,filedialog,messagebox
 import pathlib,threading,queue
 from cpkpatch import plan,build
 from pac import MAX
+from inspectui import window as inspect_window
 
 def window(app):
     if app.busy:return
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.1.8 CPK 實驗替換');win.geometry('850x420')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.1.9 CPK 實驗替換');win.geometry('850x420')
     name=tk.StringVar(value='ui_bt_sol_01_zh.pac');a=tk.StringVar();b=tk.StringVar();status=tk.StringVar(value='先掃描 CPK，再定位資源'); candidates=[];q=queue.Queue();running=False
     def field(label,var,browse=False):
         bar=ttk.Frame(win);bar.pack(fill='x',padx=12,pady=5);ttk.Label(bar,text=label,width=18).pack(side='left');ttk.Entry(bar,textvariable=var).pack(side='left',fill='x',expand=True)
@@ -23,6 +24,9 @@ def window(app):
         r=candidates[lb.curselection()[0]];paths=[pathlib.Path(v.get()) for v in (a,b)]
         if any(not p.is_file() or p.stat().st_size>MAX for p in paths):raise ValueError('請選擇有效 PAC')
         return r['archive'],r['name'],*(p.read_bytes() for p in paths)
+    def diagnose():
+        if not lb.curselection():return messagebox.showerror("錯誤","請選擇資源",parent=win)
+        r=candidates[lb.curselection()[0]];inspect_window(app,r["archive"],r["name"])
     def check():
         try:plan(*args());status.set('索引及原始 PAC 比對通過，可建立實驗 CPK')
         except Exception as e:messagebox.showerror('檢查失敗',str(e),parent=win)
@@ -41,7 +45,7 @@ def window(app):
             threading.Thread(target=worker,daemon=True).start()
         except Exception as e:messagebox.showerror('錯誤',str(e),parent=win)
     bar=ttk.Frame(win);bar.pack(fill='x',padx=12);buttons=[]
-    for label,fn in [('定位資源',locate),('替換前檢查',check),('建立實驗 CPK',create)]:
+    for label,fn in [('定位資源',locate),('替換前檢查',check),('建立實驗 CPK',create),('CPK 深度結構分析',diagnose)]:
         btn=ttk.Button(bar,text=label,command=fn);btn.pack(side='left');buttons.append(btn)
     ttk.Label(win,textvariable=status,wraplength=810).pack(pady=8)
     def poll():

@@ -2,6 +2,7 @@
 import pathlib,struct,shutil,hashlib,os
 from cpk import scan,packet,utf,MAX
 from pac import unpack
+from cpkinspect import blockers
 
 def digest(b):return hashlib.sha256(b).hexdigest()
 def table_edit(f,off,magic,row,changes):
@@ -41,7 +42,7 @@ def plan(source,name,original,modified):
         f.seek(o)
         if f.read(n)!=a:raise ValueError('原始 PAC 與 CPK 內容不一致')
         h=next(packet(f,0,b'CPK '));toc=h['TocOffset']; entries=list(packet(f,toc,b'TOC '))
-        if any(h.get(k) not in (None,0,0xffffffff,0xffffffffffffffff) for k in ('ItocOffset','GtocOffset','HtocOffset','HgtocOffset','CrcTableOffset')) or any(h.get(k) for k in ('EnableFileCrc','EnableTocCrc','EnableCrc')):raise ValueError('存在額外索引或 CRC，停止替換')
+        if blockers(h):raise ValueError('存在額外索引或 CRC，停止替換：'+str(blockers(h)))
         ids=[i for i,e in enumerate(entries) if ((e.get('DirName') or '')+'/'+(e.get('FileName') or '')).lstrip('/')==name]
         if len(ids)!=1:raise ValueError('TOC 不唯一')
         e=entries[ids[0]]
