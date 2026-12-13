@@ -5,6 +5,7 @@ from cpk import scan,extract
 from pac import textures,MAX
 from PIL import Image,ImageTk,ImageDraw
 from gallery import gallery
+from fontui import view as font_view
 from modtools import encode_png,rebuild,import_dds
 import sys
 KEY='button pad gamepad controller key icon hud ui glyph font input common menu prompt'
@@ -13,7 +14,7 @@ class App:
     self.root=root;
     try: root.iconbitmap(str(pathlib.Path(getattr(sys,'_MEIPASS',pathlib.Path(__file__).parent))/'sakura.ico'))
     except tk.TclError: pass
-    root.title('Sakura Wars CPK Explorer v0.1.3'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
+    root.title('Sakura Wars CPK Explorer v0.1.4'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
     style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052'); style.map('TCombobox',fieldbackground=[('readonly','#373343')],foreground=[('readonly','white')]);
     ttk.Label(root,text='新櫻花大戰 CPK 資源探索工具',font=('Microsoft JhengHei',20,'bold')).pack(pady=12)
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12); self.path=tk.StringVar(); ttk.Entry(bar,textvariable=self.path).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='瀏覽',command=self.browse).pack(side='left'); self.go=ttk.Button(bar,text='掃描所有 CPK',command=self.start); self.go.pack(side='left')
@@ -21,6 +22,7 @@ class App:
     frame=ttk.Frame(root); frame.pack(fill='both',expand=True,padx=12); self.tree=ttk.Treeview(frame,columns=('archive','size','raw'),show='tree headings',selectmode='browse'); self.tree.heading('#0',text='資源路徑'); self.tree.column('#0',width=420); 
     for k,t in [('archive','封包'),('size','儲存大小'),('raw','原始大小')]: self.tree.heading(k,text=t); self.tree.column(k,width=100)
     scroll=ttk.Scrollbar(frame,command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); self.tree.pack(fill='both',expand=True)
+    extra=ttk.Frame(root);extra.pack(fill='x',padx=12);ttk.Button(extra,text='分析選取 PAC 資源／字型',command=lambda:self.analyze(True)).pack(side='left');ttk.Button(extra,text='開啟 PAC 字型分析',command=lambda:self.analyze(False)).pack(side='left')
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); ttk.Button(bar,text='匯出分析報告 ZIP',command=self.report).pack(side='left'); ttk.Button(bar,text='取出選取資源',command=self.save).pack(side='left'); ttk.Button(bar,text='瀏覽選取 PAC 貼圖',command=self.open_selected).pack(side='left'); ttk.Button(bar,text='開啟 PAC 檔案',command=self.open_pac).pack(side='left'); ttk.Button(bar,text='批次貼圖總覽',command=lambda:gallery(self) if not self.busy else None).pack(side='left'); self.priority=tk.BooleanVar(value=True); ttk.Checkbutton(bar,text='批次更新優先',variable=self.priority).pack(side='left'); self.status=tk.StringVar(value='請選擇 CUSA13384 或 disk 資料夾'); ttk.Label(root,textvariable=self.status,wraplength=1000).pack(pady=5); ttk.Label(root,text='原始 CPK 不修改｜實驗 PAC 另存｜尚未驗證遊戲載入').pack(pady=6); root.after(100,self.poll); self.tree.bind('<Double-1>',lambda e:self.open_selected())
  def icon(self,win):
     try:win.iconbitmap(str(pathlib.Path(getattr(sys,"_MEIPASS",pathlib.Path(__file__).parent))/"sakura.ico"))
@@ -96,6 +98,23 @@ class App:
         if pathlib.Path(p).stat().st_size>MAX:raise ValueError('PAC 超過 256 MiB')
         self.pac_view(pathlib.Path(p).read_bytes(),pathlib.Path(p).name)
     except Exception as e:messagebox.showerror('PAC 解析失敗',str(e))
+ def analyze(self,selected):
+    if self.busy:return
+    try:
+        if selected:
+            if not self.tree.selection():return
+            r=self.shown[int(self.tree.selection()[0])]
+            if r['size']!=r['raw'] or r['size']>MAX:raise ValueError('不支援 CPK 壓縮或過大資源')
+            with open(r['archive'],'rb') as f:f.seek(r['offset']);b=f.read(r['size'])
+            name=r['name']
+        else:
+            p=filedialog.askopenfilename(filetypes=[('PAC','*.pac')]);
+            if not p:return
+            p=pathlib.Path(p)
+            if p.stat().st_size>MAX:raise ValueError('PAC 過大')
+            b=p.read_bytes();name=p.name
+        font_view(self,b,name)
+    except Exception as e:messagebox.showerror('分析失敗',str(e))
  def pac_view(self,b,name):
     items=list(textures(b))
     win=tk.Toplevel(self.root);self.icon(win);win.title(name+' — DDS 貼圖');win.geometry('900x620')
