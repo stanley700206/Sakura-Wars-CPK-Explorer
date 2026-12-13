@@ -11,8 +11,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pyinstaller==6.11.1 pillow==12.3.0 lz4==4.4.4 fonttools==4.60.1
       - run: python -m unittest -v
-      - run: pyinstaller --onefile --windowed --icon sakura.ico --add-data "sakura.ico:." --hidden-import lz4.block --name Sakura_CPK_Explorer_v0.2.4 explorer.py
+      - run: pyinstaller --onefile --windowed --icon sakura.ico --add-data "sakura.ico:." --hidden-import lz4.block --name Sakura_CPK_Explorer_v0.2.5 explorer.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sakura_CPK_Explorer_v0.2.4
+          name: Sakura_CPK_Explorer_v0.2.5
           path: dist/*.exe
