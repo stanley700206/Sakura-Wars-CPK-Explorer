@@ -5,7 +5,7 @@ import upgrade
 
 def window(app):
     if app.busy:return
-    w=tk.Toplevel(app.root);app.icon(w);w.title('v0.3.4 Xbox 一鍵安裝／升級');w.geometry('760x350');root=tk.StringVar(value=app.path.get());status=tk.StringVar(value='請先關閉遊戲，再檢查資源');q=queue.Queue();busy=False
+    w=tk.Toplevel(app.root);app.icon(w);w.title('v0.3.5 Xbox 一鍵安裝／升級');w.geometry('760x350');root=tk.StringVar(value=app.path.get());status=tk.StringVar(value='請先關閉遊戲，再檢查資源');q=queue.Queue();busy=False
     bar=ttk.Frame(w);bar.pack(fill='x',padx=10,pady=10);ttk.Entry(bar,textvariable=root).pack(side='left',fill='x',expand=True);ttk.Button(bar,text='瀏覽',command=lambda:root.set(filedialog.askdirectory(parent=w) or root.get())).pack(side='left')
     ttk.Label(w,text='整合 v0.2.8 手把及 v0.3.4 共用按鍵及電文；未知版本會停止。').pack();ttk.Label(w,textvariable=status,wraplength=720).pack(fill='both',expand=True,padx=10)
     def run(fn):
@@ -22,11 +22,24 @@ def window(app):
     def install():
         p=root.get()
         if messagebox.askyesno('確認','已關閉遊戲？將建立驗證副本並保留安裝前 CPK；擴容尚未經遊戲實測。',parent=w):run(lambda:upgrade.install(p,lambda s:q.put(('progress',s))))
+    def tutorial():
+        from xbox import find_texconv
+        from tutorial035 import jobs
+        exe=find_texconv() or filedialog.askopenfilename(parent=w,title="選擇 texconv.exe",filetypes=[("texconv","texconv.exe")])
+        if not exe:return
+        p=root.get()
+        if messagebox.askyesno("確認","實驗教學圖片修正：請先關閉遊戲，將保留 CPK 備份。",parent=w):
+            def work():
+                folder,pending,_=upgrade.inspect(p)
+                if pending:raise ValueError("請先完成共用按鍵一鍵安裝")
+                progress=lambda s:q.put(("progress",s))
+                return upgrade.install_jobs(folder,jobs(folder,exe,progress),progress)
+            run(work)
     def restore():
         p=root.get();b=filedialog.askdirectory(parent=w,title='選擇 Xbox_backups 內的備份資料夾')
         if b and messagebox.askyesno('確認','已關閉遊戲？還原前版本也會保留。',parent=w):run(lambda:upgrade.restore(p,b))
     buttons=[]
-    for label,fn in [('檢查遊戲資源',check),('一鍵安裝／升級',install),('還原備份',restore)]:
+    for label,fn in [('檢查遊戲資源',check),('一鍵安裝／升級',install),('教學圖片實驗修正',tutorial),('還原備份',restore)]:
         b=ttk.Button(w,text=label,command=fn);b.pack(side='left',padx=10,pady=10);buttons.append(b)
     def poll():
         nonlocal busy

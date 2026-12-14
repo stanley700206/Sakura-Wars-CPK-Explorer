@@ -22,6 +22,9 @@ def inspect(root):
 
 def install(root,progress=lambda s:None):
     root,jobs,notes=inspect(root)
+    return install_jobs(root,jobs,progress)
+
+def install_jobs(root,jobs,progress=lambda s:None):
     if not jobs:return '已是目標版本'
     backup=root/'Xbox_backups'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f');backup.mkdir(parents=True)
     staged={}; moved=[]
