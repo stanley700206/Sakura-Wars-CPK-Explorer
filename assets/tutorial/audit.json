@@ -1,0 +1,382 @@
+[
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_01_zh.pac",
+    "preview": "thumbnails/7122.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_02_a_zh.pac",
+    "preview": "thumbnails/7123.png",
+    "status": "修正目標"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_02_zh.pac",
+    "preview": "thumbnails/7124.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_03_a_zh.pac",
+    "preview": "thumbnails/7125.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_03_zh.pac",
+    "preview": "thumbnails/7126.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_01_04_zh.pac",
+    "preview": "thumbnails/7127.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_02_01_zh.pac",
+    "preview": "thumbnails/7128.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_02_02_zh.pac",
+    "preview": "thumbnails/7129.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_03_01_zh.pac",
+    "preview": "thumbnails/7130.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_04_01_zh.pac",
+    "preview": "thumbnails/7131.png",
+    "status": "修正目標"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_04_02_zh.pac",
+    "preview": "thumbnails/7132.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_04_03_zh.pac",
+    "preview": "thumbnails/7133.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_04_04_zh.pac",
+    "preview": "thumbnails/7134.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_04_05_zh.pac",
+    "preview": "thumbnails/7135.png",
+    "status": "修正目標"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_05_01_zh.pac",
+    "preview": "thumbnails/7136.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_06_01_zh.pac",
+    "preview": "thumbnails/7137.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_06_02_zh.pac",
+    "preview": "thumbnails/7138.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_07_01_zh.pac",
+    "preview": "thumbnails/7139.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_08_01_zh.pac",
+    "preview": "thumbnails/7140.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_08_02_zh.pac",
+    "preview": "thumbnails/7141.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_09_01_zh.pac",
+    "preview": "thumbnails/7142.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_10_01_zh.pac",
+    "preview": "thumbnails/7143.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_11_01_zh.pac",
+    "preview": "thumbnails/7144.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_12_01_a_zh.pac",
+    "preview": "thumbnails/7145.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_12_01_zh.pac",
+    "preview": "thumbnails/7146.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_13_01_zh.pac",
+    "preview": "thumbnails/7147.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_14_01_zh.pac",
+    "preview": "thumbnails/7148.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_15_01_zh.pac",
+    "preview": "thumbnails/7149.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_15_02_zh.pac",
+    "preview": "thumbnails/7150.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_16_01_zh.pac",
+    "preview": "thumbnails/7151.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_16_02_zh.pac",
+    "preview": "thumbnails/7152.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_18_01_zh.pac",
+    "preview": "thumbnails/7153.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_19_01_zh.pac",
+    "preview": "thumbnails/7154.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_20_01_zh.pac",
+    "preview": "thumbnails/7155.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_21_01_zh.pac",
+    "preview": "thumbnails/7156.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_21_01_zh.pac",
+    "preview": "thumbnails/7157.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_adv/tuto_adv_img_22_01_zh.pac",
+    "preview": "thumbnails/7158.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_01_01_4_zh.pac",
+    "preview": "thumbnails/7159.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_01_01_zh.pac",
+    "preview": "thumbnails/7160.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_02_01_zh.pac",
+    "preview": "thumbnails/7161.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_03_01_zh.pac",
+    "preview": "thumbnails/7162.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_04_01_2_zh.pac",
+    "preview": "thumbnails/7163.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_04_01_3_zh.pac",
+    "preview": "thumbnails/7164.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_04_01_4_zh.pac",
+    "preview": "thumbnails/7165.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_04_01_zh.pac",
+    "preview": "thumbnails/7166.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_2_zh.pac",
+    "preview": "thumbnails/7167.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_3_zh.pac",
+    "preview": "thumbnails/7168.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_4_zh.pac",
+    "preview": "thumbnails/7169.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_a_2_zh.pac",
+    "preview": "thumbnails/7170.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_a_3_zh.pac",
+    "preview": "thumbnails/7171.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_a_4_zh.pac",
+    "preview": "thumbnails/7172.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_a_zh.pac",
+    "preview": "thumbnails/7173.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_05_01_zh.pac",
+    "preview": "thumbnails/7174.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_06_01_zh.pac",
+    "preview": "thumbnails/7175.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_07_01_zh.pac",
+    "preview": "thumbnails/7176.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_09_01_zh.pac",
+    "preview": "thumbnails/7177.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_10_01_zh.pac",
+    "preview": "thumbnails/7178.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_11_01_zh.pac",
+    "preview": "thumbnails/7179.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_12_01_zh.pac",
+    "preview": "thumbnails/7180.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_12_02_zh.pac",
+    "preview": "thumbnails/7181.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_12_03_zh.pac",
+    "preview": "thumbnails/7182.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_13_01_zh.pac",
+    "preview": "thumbnails/7183.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_14_01_2_zh.pac",
+    "preview": "thumbnails/7184.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_14_01_zh.pac",
+    "preview": "thumbnails/7185.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_15_01_zh.pac",
+    "preview": "thumbnails/7186.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_15_02_zh.pac",
+    "preview": "thumbnails/7187.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_16_01_zh.pac",
+    "preview": "thumbnails/7188.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_17_01_zh.pac",
+    "preview": "thumbnails/7189.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_18_01_zh.pac",
+    "preview": "thumbnails/7190.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_19_01_zh.pac",
+    "preview": "thumbnails/7191.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_19_02_zh.pac",
+    "preview": "thumbnails/7192.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_19_03_zh.pac",
+    "preview": "thumbnails/7193.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_20_01_a_zh.pac",
+    "preview": "thumbnails/7194.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_20_01_zh.pac",
+    "preview": "thumbnails/7195.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_20_02_zh.pac",
+    "preview": "thumbnails/7196.png",
+    "status": "待逐張確認"
+  },
+  {
+    "resource": "ui_rpl_texture/tuto_btl/tuto_btl_img_21_01_zh.pac",
+    "preview": "thumbnails/7197.png",
+    "status": "待逐張確認"
+  }
+]
