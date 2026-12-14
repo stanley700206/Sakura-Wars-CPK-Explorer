@@ -71,7 +71,7 @@ def modify(raw):
     for off,label in jobs:
         t=offsets[off]
         if t['format']!='BC7':raise ValueError('格式不符')
-        im=art(t,label); payload=b''.join(bc7(im.resize((max(1,im.width>>i),max(1,im.height>>i)),Image.Resampling.LANCZOS)) for i in range(t['mips']))
+        im=art(t,label); from smooth import encode; payload=b''.join(encode(im.resize((max(1,im.width>>i),max(1,im.height>>i)),Image.Resampling.LANCZOS)) for i in range(t['mips']))
         dds=t['data'][:148]+payload
         decoded=Image.open(io.BytesIO(dds)).convert('RGBA'); decoded.load()
         if decoded.size!=im.size or decoded.getchannel('A').getextrema()[0]>8:raise ValueError('透明通道驗證失敗')
@@ -90,7 +90,7 @@ def window(app):
     try:
         outputs=[]
         for p in paths:
-            raw=Path(p).read_bytes();b,j=modify(raw);out=Path(dest)/(Path(p).stem+'_Xbox_v032.pac')
+            raw=Path(p).read_bytes();b,j=modify(raw);out=Path(dest)/(Path(p).stem+'_Xbox_v034.pac')
             if len(b)>len(raw):raise ValueError('修改 PAC 超過原始容量')
             outputs.append((out,b,len(j)))
         if len({p for p,b,n in outputs})!=len(outputs) or any(p.exists() for p,b,n in outputs):raise ValueError('輸出檔案已存在或重複')

@@ -5,9 +5,9 @@ import upgrade
 
 def window(app):
     if app.busy:return
-    w=tk.Toplevel(app.root);app.icon(w);w.title('v0.3.3 Xbox 一鍵安裝／升級');w.geometry('760x350');root=tk.StringVar(value=app.path.get());status=tk.StringVar(value='請先關閉遊戲，再檢查資源');q=queue.Queue();busy=False
+    w=tk.Toplevel(app.root);app.icon(w);w.title('v0.3.4 Xbox 一鍵安裝／升級');w.geometry('760x350');root=tk.StringVar(value=app.path.get());status=tk.StringVar(value='請先關閉遊戲，再檢查資源');q=queue.Queue();busy=False
     bar=ttk.Frame(w);bar.pack(fill='x',padx=10,pady=10);ttk.Entry(bar,textvariable=root).pack(side='left',fill='x',expand=True);ttk.Button(bar,text='瀏覽',command=lambda:root.set(filedialog.askdirectory(parent=w) or root.get())).pack(side='left')
-    ttk.Label(w,text='整合 v0.2.8 手把及 v0.3.2 共用按鍵；未知版本會停止。').pack();ttk.Label(w,textvariable=status,wraplength=720).pack(fill='both',expand=True,padx=10)
+    ttk.Label(w,text='整合 v0.2.8 手把及 v0.3.4 共用按鍵及電文；未知版本會停止。').pack();ttk.Label(w,textvariable=status,wraplength=720).pack(fill='both',expand=True,padx=10)
     def run(fn):
         nonlocal busy
         if busy:return

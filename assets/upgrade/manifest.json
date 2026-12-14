@@ -2,22 +2,32 @@
   "arukas_0.cpk": [
     {
       "name": "ui_text_rpl_texture.pac",
-      "target": "arukas_0_ui_text_rpl_texture_Xbox_v032.pac",
+      "target": "arukas_0_ui_text_rpl_texture_Xbox_v034.pac",
       "allowed": [
         "cc8cd62394a31a234887b55da941cef764359137bb239c7d83252e8466c33f35",
         "0c0d9f862afd30407b8608d507bd4216e758ec6f354560cae2e143e7cf551ba7",
-        "091c38919eb62231fa8b882e669992cf932062ae81affb2db7461e6bd35909de"
+        "091c38919eb62231fa8b882e669992cf932062ae81affb2db7461e6bd35909de",
+        "c266279d82fbb939a08fc9ade8543ecfe1b9dc208272fe508e76b6a779167fa6"
+      ]
+    },
+    {
+      "name": "ui/ui_adv_call_zh.pac",
+      "target": "ui_adv_call_zh_Xbox_v034.pac",
+      "allowed": [
+        "838887e5d43ed94c7f4421dc98385d93d464df2e50495c6aa0950385ffa9c5a7",
+        "9e71d745daa75c7323869987625925c6e87a6e8c6c35dc2b65fb4aa87dc8cbc5"
       ]
     }
   ],
   "arukas_patch.cpk": [
     {
       "name": "ui_text_rpl_texture.pac",
-      "target": "arukas_patch_ui_text_rpl_texture_Xbox_v032.pac",
+      "target": "arukas_patch_ui_text_rpl_texture_Xbox_v034.pac",
       "allowed": [
         "f7c737c5c53d34c445b73f89cdd3584ddc4f2bd0cf43702e9173642dab1a212a",
         "4d87473e9ad6102a4ae3524b9a75f6ebb2639cf05b1f81879bbd8bb3fdaf2e2d",
-        "6b447bbd9e0569bdd083575e08d0e44ee79cd307f6ab46ceb442f718882f1412"
+        "6b447bbd9e0569bdd083575e08d0e44ee79cd307f6ab46ceb442f718882f1412",
+        "b2e10204f63e652dcfcc68ef594d94b7c307db764688839eca8f55b82ebc782d"
       ]
     },
     {
