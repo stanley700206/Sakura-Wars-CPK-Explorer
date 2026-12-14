@@ -51,7 +51,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 全遊戲貼圖索引');win.geometry('1100x780')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.1 全遊戲貼圖索引');win.geometry('1100x780')
     records=[];hits=[];scanned=[];marked=set();errors=list(app.errors);photos=[];q=queue.Queue(16);stop=threading.Event();closed=threading.Event();running=False;page=0
     query=tk.StringVar();size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();mode=tk.StringVar(value='RGBA');status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='搜尋 PAC / CPK').pack(side='left');ttk.Entry(bar,textvariable=query,width=28).pack(side='left');ttk.Combobox(bar,textvariable=size,values=['全部','128','256','512','1024','2048'],width=8,state='readonly').pack(side='left');ttk.Combobox(bar,textvariable=bg,values=['棋盤','黑','白'],width=6,state='readonly').pack(side='left');ttk.Checkbutton(bar,text='只顯示標記',variable=only).pack(side='left')
@@ -100,17 +100,22 @@ def window(app):
     def start():
         nonlocal running
         if running:return
-        records.clear();hits.clear();scanned.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);render();rows=list(app.rows)
+        records.clear();hits.clear();scanned.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);small.state(['disabled']);render();rows=list(app.rows)
         def work():
             try:collect(rows,stop.is_set,send)
             finally:send('done',None)
         threading.Thread(target=work,daemon=True).start()
-    def save_report():
-        p=filedialog.asksaveasfilename(parent=win,initialfile='Sakura_Full_Texture_Index.zip',defaultextension='.zip')
+    def save_report(marked_only=False):
+        if marked_only and not marked:return messagebox.showinfo("提示","請先標記候選",parent=win)
+        p=filedialog.asksaveasfilename(parent=win,initialfile='Sakura_Marked_Textures.zip' if marked_only else 'Sakura_Full_Texture_Index.zip',defaultextension='.zip')
         if p:
-            try:export(p,records,marked,errors,stop.is_set(),hits,scanned);messagebox.showinfo('完成','已匯出全部縮圖與索引',parent=win)
+            try:
+                if marked_only:
+                    selected=[records[i] for i in sorted(marked)];export(p,selected,set(range(len(selected))),errors,stop.is_set())
+                else:export(p,records,marked,errors,stop.is_set(),hits,scanned)
+                messagebox.showinfo('完成','已匯出全部縮圖與索引',parent=win)
             except Exception as e:messagebox.showerror('錯誤',str(e),parent=win)
-    go=ttk.Button(controls,text='產生縮圖',command=start);go.pack(side='left');ttk.Button(controls,text='停止',command=stop.set).pack(side='left');save=ttk.Button(controls,text='匯出縮圖 ZIP',command=save_report,state='disabled');save.pack(side='left');ttk.Button(controls,text='上一頁',command=lambda:move(-1)).pack(side='left');ttk.Button(controls,text='下一頁',command=lambda:move(1)).pack(side='left');ttk.Label(controls,textvariable=paging).pack(side='left')
+    go=ttk.Button(controls,text='產生縮圖',command=start);go.pack(side='left');ttk.Button(controls,text='停止',command=stop.set).pack(side='left');save=ttk.Button(controls,text='匯出縮圖 ZIP',command=save_report,state='disabled');save.pack(side='left');small=ttk.Button(controls,text='僅匯出標記 ZIP',command=lambda:save_report(True),state='disabled');small.pack(side='left');ttk.Button(controls,text='上一頁',command=lambda:move(-1)).pack(side='left');ttk.Button(controls,text='下一頁',command=lambda:move(1)).pack(side='left');ttk.Label(controls,textvariable=paging).pack(side='left')
     for v in (query,size,bg,only,mode):v.trace_add('write',render)
     def poll():
         nonlocal running
@@ -123,7 +128,7 @@ def window(app):
             elif k=='scanned':scanned.append(v)
             elif k=='error':errors.append(v)
             elif k=='progress':status.set(v)
-            else:running=False;go.state(['!disabled']);save.state(['!disabled']);status.set(f'{"已停止" if stop.is_set() else "完成"}：{len(records)} 張，錯誤 {len(errors)}');changed=True
+            else:running=False;go.state(['!disabled']);save.state(['!disabled']);small.state(['!disabled']);status.set(f'{"已停止" if stop.is_set() else "完成"}：{len(records)} 張，錯誤 {len(errors)}');changed=True
         if changed:render()
         win.after(100,poll)
     def close():closed.set();stop.set();win.destroy()

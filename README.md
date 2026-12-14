@@ -77,3 +77,6 @@ Windows 11 唯讀工具。保留 v0.1.0 CPK 掃描、搜尋、報告及取出功
 
 ## v0.3.0 全遊戲貼圖索引
 掃描所有 CPK 後，選「全遊戲貼圖索引」→「產生縮圖」→「匯出縮圖 ZIP」。預設 Sakura_Full_Texture_Index.zip。所有具名 PAC 均納入，不以 UI 名稱排除；重複資源保留。可依尺寸篩選、標記、切換 RGBA/RGB/R/G/B/A、放大原圖及擷取單一 PAC。報告含 manifest.csv、scanned.csv、evidence.csv、summary.txt 及縮圖。特徵命中不代表 SWIF 引用已解析；非 DDS 只辨識特徵。外層壓縮、超限及不支援格式仍可能無法解析。全量掃描可能耗時且占用記憶體；可停止並匯出部分結果。原始封包不修改。GitHub Actions 使用原有 Windows 打包流程，assets 必須保留。
+
+## v0.3.1 全域 Xbox 按鍵
+主畫面「全域 Xbox 批次 PAC」選取兩個原始 PAC，輸出至新資料夾。支援已知兩種配置，BC7 mode 6 編碼；保留方向鍵、L/R 搖桿（用途未確認）及其他非目標素材。更新版 R3 改 RS。全遊戲貼圖索引新增「僅匯出標記 ZIP」。CPK 替換使用既有實驗替換或多資源功能，請以目前已含 v0.2.8 手把的 CPK 為來源，另存新檔，勿覆蓋備份。未經 Windows 實機測試。
