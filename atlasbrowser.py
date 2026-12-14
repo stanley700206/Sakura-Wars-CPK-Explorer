@@ -47,16 +47,16 @@ def export(path,records,marked,errors,cancelled,hits=(),scanned=()):
         e=io.StringIO();ew=csv.writer(e);ew.writerow(['archive','resource']);ew.writerows(scanned);z.writestr('scanned.csv',e.getvalue().encode('utf-8-sig'))
         z.writestr('manifest.csv',s.getvalue().encode('utf-8-sig'));z.writestr('summary.txt',f'Textures: {len(records)}\nMarked: {len(marked)}\nCancelled: {cancelled}\nErrors: {len(errors)}\n'+'\n'.join(errors))
 
-def window(app):
+def window(app,scope=None):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.1 全遊戲貼圖索引');win.geometry('1100x780')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.2 全遊戲貼圖索引');win.geometry('1100x780')
     records=[];hits=[];scanned=[];marked=set();errors=list(app.errors);photos=[];q=queue.Queue(16);stop=threading.Event();closed=threading.Event();running=False;page=0
-    query=tk.StringVar();size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();mode=tk.StringVar(value='RGBA');status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
+    query=tk.StringVar();scanquery=tk.StringVar(value=scope or '');size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();mode=tk.StringVar(value='RGBA');status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='搜尋 PAC / CPK').pack(side='left');ttk.Entry(bar,textvariable=query,width=28).pack(side='left');ttk.Combobox(bar,textvariable=size,values=['全部','128','256','512','1024','2048'],width=8,state='readonly').pack(side='left');ttk.Combobox(bar,textvariable=bg,values=['棋盤','黑','白'],width=6,state='readonly').pack(side='left');ttk.Checkbutton(bar,text='只顯示標記',variable=only).pack(side='left')
     ttk.Combobox(bar,textvariable=mode,values=['RGBA','RGB','R','G','B','A'],width=6,state='readonly').pack(side='left')
-    controls=ttk.Frame(win);controls.pack(fill='x');ttk.Label(win,textvariable=status).pack(fill='x');frame=ttk.Frame(win);frame.pack(fill='both',expand=True)
+    scopebar=ttk.Frame(win);scopebar.pack(fill='x');ttk.Label(scopebar,text='掃描範圍（任一關鍵字，空白=全部）').pack(side='left');ttk.Entry(scopebar,textvariable=scanquery).pack(side='left',fill='x',expand=True);controls=ttk.Frame(win);controls.pack(fill='x');ttk.Label(win,textvariable=status).pack(fill='x');frame=ttk.Frame(win);frame.pack(fill='both',expand=True)
     def preview(i):
         t=records[i];r=t['row']
         try:
@@ -100,7 +100,7 @@ def window(app):
     def start():
         nonlocal running
         if running:return
-        records.clear();hits.clear();scanned.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);small.state(['disabled']);render();rows=list(app.rows)
+        records.clear();hits.clear();scanned.clear();marked.clear();errors[:]=app.errors;stop.clear();running=True;go.state(['disabled']);save.state(['disabled']);small.state(['disabled']);render();keys=scanquery.get().casefold().split();rows=[r for r in app.rows if not keys or any(k in r['name'].casefold() for k in keys)]
         def work():
             try:collect(rows,stop.is_set,send)
             finally:send('done',None)

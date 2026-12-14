@@ -42,7 +42,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 全域按鍵與字型定位');win.geometry('1050x560')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.2 全域按鍵與字型定位');win.geometry('1050x560')
     rows=candidates(app.rows);lb=tk.Listbox(win,exportselection=False);lb.pack(fill='both',expand=True)
     for r in rows:lb.insert('end',f'{Path(r["archive"]).name} | {r["name"]} | {r["size"]:,} bytes')
     status=tk.StringVar(value='保留所有 CPK 重複項目；候選並非已確認來源');ttk.Label(win,textvariable=status).pack(fill='x');bar=ttk.Frame(win);bar.pack(fill='x');q=queue.Queue();busy=False

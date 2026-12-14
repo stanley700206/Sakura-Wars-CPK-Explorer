@@ -9,7 +9,7 @@ LABELS=['B','A','Y','X','LB','LT','MENU','RB','RT']*2
 COLORS={'B':'#ff6577','A':'#63e487','Y':'#ffdb55','X':'#64baff'}
 W=[0,4,9,13,17,21,26,30,34,38,43,47,51,55,60,64]
 def bc7(im):
-    im=im.convert('RGBA'); out=bytearray(); px=im.load()
+    im=bleed(im.convert('RGBA')); out=bytearray(); px=im.load()
     for y in range(0,im.height,4):
       for x in range(0,im.width,4):
         p=[px[min(x+i,im.width-1),min(y+j,im.height-1)] for j in range(4) for i in range(4)]
@@ -30,19 +30,37 @@ def bc7(im):
         assert pos==128;out.extend(bits.to_bytes(16,'little'))
     return bytes(out)
 def art(t,label):
-    w,h=t['width'],t['height']; s=4; im=Image.new('RGBA',(w*s,h*s));d=ImageDraw.Draw(im); m=min(w,h)*s; cx=w*s/2;cy=h*s/2
+    w,h=t['width'],t['height']; s=8; im=Image.new('RGBA',(w*s,h*s));d=ImageDraw.Draw(im); m=min(w,h)*s; cx=(w*s-1)/2;cy=(h*s-1)/2
     def box(r):return (cx-r,cy-r,cx+r,cy+r)
+    color=COLORS.get(label,'#e4e5e8')
     if label in COLORS or label=='RS':
-        d.ellipse(box(m*.46),fill='#111218',outline='#85858b',width=max(2,int(m*.025)))
-        d.ellipse(box(m*.37),fill='#24252b',outline=COLORS.get(label,'#dddddd'),width=max(2,int(m*.025)))
+        d.ellipse(box(m*.42),fill=color)
+        d.ellipse(box(m*.42-max(s,m*.032)),fill='#171b22')
     else:
-        d.rounded_rectangle((w*s*.08,h*s*.16,w*s*.92,h*s*.84),radius=int(m*.18),fill='#15161c',outline='#a6a6ad',width=max(2,int(m*.035)))
+        bounds=(w*s*.10,h*s*.19,w*s*.90,h*s*.81); r=int(m*.15); k=max(s,int(m*.025))
+        d.rounded_rectangle(bounds,radius=r,fill=color)
+        d.rounded_rectangle(tuple(v+(k if i<2 else -k) for i,v in enumerate(bounds)),radius=max(1,r-k),fill='#171b22')
     if label=='MENU':
-        for k in (-1,0,1):d.line((cx-m*.20,cy+k*m*.13,cx+m*.20,cy+k*m*.13),fill='white',width=max(3,int(m*.055)))
+        for k in (-1,0,1):d.line((cx-m*.18,cy+k*m*.11,cx+m*.18,cy+k*m*.11),fill=color,width=max(s,int(m*.045)))
     else:
-        font=ImageFont.load_default(size=int(m*(.52 if len(label)==1 else .37)))
-        d.text((cx,cy),label,font=font,anchor='mm',fill=COLORS.get(label,'#ffffff'),stroke_width=0)
+        font=ImageFont.load_default(size=int(m*(.53 if len(label)==1 else .36)))
+        sw=max(1,int(m*.008)); x0,y0,x1,y1=d.textbbox((0,0),label,font=font,stroke_width=sw)
+        d.text((cx-(x0+x1)/2,cy-(y0+y1)/2),label,font=font,fill=color,stroke_width=sw,stroke_fill=color)
     return im.resize((w,h),Image.Resampling.LANCZOS)
+
+def bleed(im):
+    # Extend nearest visible RGB into transparent pixels, without changing alpha.
+    im=im.copy(); p=im.load(); w,h=im.size
+    for y in range(0,h,4):
+      for x in range(0,w,4):
+        coords=[(i,j) for j in range(y,min(y+4,h)) for i in range(x,min(x+4,w))]
+        visible=[(i,j,p[i,j]) for i,j in coords if p[i,j][3]>=128]
+        if not visible:continue
+        for i,j in coords:
+            if p[i,j][3]<8:
+                c=min(visible,key=lambda v:(v[0]-i)**2+(v[1]-j)**2)[2];p[i,j]=(*c[:3],p[i,j][3])
+    return im
+
 def modify(raw):
     ts=list(textures(raw)); offsets={t['offset']:t for t in ts if t['part']=='split000'}
     delta=0 if 7440 in offsets else 1392 if 8832 in offsets else None
@@ -55,7 +73,9 @@ def modify(raw):
         if t['format']!='BC7':raise ValueError('格式不符')
         im=art(t,label); payload=b''.join(bc7(im.resize((max(1,im.width>>i),max(1,im.height>>i)),Image.Resampling.LANCZOS)) for i in range(t['mips']))
         dds=t['data'][:148]+payload
-        Image.open(io.BytesIO(dds)).load();result=rebuild(result,t,dds)
+        decoded=Image.open(io.BytesIO(dds)).convert('RGBA'); decoded.load()
+        if decoded.size!=im.size or decoded.getchannel('A').getextrema()[0]>8:raise ValueError('透明通道驗證失敗')
+        result=rebuild(result,t,dds)
     after={t['offset']:t for t in textures(result)}; changed={o for o in offsets if offsets[o]['data']!=after[o]['data']}
     if changed!={o for o,l in jobs}:raise ValueError('非目標貼圖改變')
     return result,jobs
@@ -70,7 +90,7 @@ def window(app):
     try:
         outputs=[]
         for p in paths:
-            raw=Path(p).read_bytes();b,j=modify(raw);out=Path(dest)/(Path(p).stem+'_Xbox_v031.pac')
+            raw=Path(p).read_bytes();b,j=modify(raw);out=Path(dest)/(Path(p).stem+'_Xbox_v032.pac')
             if len(b)>len(raw):raise ValueError('修改 PAC 超過原始容量')
             outputs.append((out,b,len(j)))
         if len({p for p,b,n in outputs})!=len(outputs) or any(p.exists() for p,b,n in outputs):raise ValueError('輸出檔案已存在或重複')

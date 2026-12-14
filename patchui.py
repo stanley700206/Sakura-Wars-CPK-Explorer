@@ -7,7 +7,7 @@ from inspectui import window as inspect_window
 
 def window(app):
     if app.busy:return
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.0 CPK 實驗替換');win.geometry('850x420')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.2 CPK 實驗替換');win.geometry('850x420')
     name=tk.StringVar(value='ui_bt_sol_01_zh.pac');a=tk.StringVar();b=tk.StringVar();status=tk.StringVar(value='先掃描 CPK，再定位資源'); candidates=[];q=queue.Queue();running=False
     def field(label,var,browse=False):
         bar=ttk.Frame(win);bar.pack(fill='x',padx=12,pady=5);ttk.Label(bar,text=label,width=18).pack(side='left');ttk.Entry(bar,textvariable=var).pack(side='left',fill='x',expand=True)
