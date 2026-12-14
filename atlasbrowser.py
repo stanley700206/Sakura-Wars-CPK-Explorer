@@ -51,7 +51,7 @@ def window(app,scope=None):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:return messagebox.showinfo('提示','請先掃描所有 CPK')
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.2 全遊戲貼圖索引');win.geometry('1100x780')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.3 全遊戲貼圖索引');win.geometry('1100x780')
     records=[];hits=[];scanned=[];marked=set();errors=list(app.errors);photos=[];q=queue.Queue(16);stop=threading.Event();closed=threading.Event();running=False;page=0
     query=tk.StringVar();scanquery=tk.StringVar(value=scope or '');size=tk.StringVar(value='全部');bg=tk.StringVar(value='棋盤');only=tk.BooleanVar();mode=tk.StringVar(value='RGBA');status=tk.StringVar(value='按下產生縮圖');paging=tk.StringVar()
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='搜尋 PAC / CPK').pack(side='left');ttk.Entry(bar,textvariable=query,width=28).pack(side='left');ttk.Combobox(bar,textvariable=size,values=['全部','128','256','512','1024','2048'],width=8,state='readonly').pack(side='left');ttk.Combobox(bar,textvariable=bg,values=['棋盤','黑','白'],width=6,state='readonly').pack(side='left');ttk.Checkbutton(bar,text='只顯示標記',variable=only).pack(side='left')

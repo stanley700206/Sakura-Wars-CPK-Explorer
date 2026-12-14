@@ -1,6 +1,6 @@
 """Copy-only multi-resource patch, reusing existing conservative checks."""
 import pathlib, os, shutil, hashlib, tempfile
-from cpkpatch import plan, table_edit
+from cpkpatch import plan, table_edit, build
 from cpk import scan,packet
 
 def build_many(source,jobs,dest,progress=lambda x:None):
@@ -9,11 +9,22 @@ def build_many(source,jobs,dest,progress=lambda x:None):
     if source==dest or dest.exists():raise ValueError('輸出須為新檔')
     before=source.stat(); total=before.st_size
     plans=[plan(source,*j) for j in jobs]
+    if any(p[3] for p in plans):
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            current=source
+            for i,(name,a,b) in enumerate(jobs):
+                nxt=pathlib.Path(tmp)/f"stage{i}.cpk"
+                build(current,name,a,b,nxt,lambda x:progress((i+x)/len(jobs)))
+                if current!=source:current.unlink()
+                current=nxt
+            if dest.exists():raise ValueError("輸出已存在")
+            os.rename(current,dest)
+        return f"驗證通過：{dest}；尚未驗證遊戲載入"
     # Merge byte-level differences from individual validated TOC edits; header is recomputed jointly.
     changes={}; spans=[]
     with source.open('rb') as f:
         h=next(packet(f,0,b'CPK ')); toc=h['TocOffset']; entries=list(packet(f,toc,b'TOC '))
-        for (name,a,b),(r,edits,rows) in zip(jobs,plans):
+        for (name,a,b),(r,edits,rows,shift) in zip(jobs,plans):
             for off,data in edits:
                 if off==16:continue
                 f.seek(off); old=f.read(len(data))

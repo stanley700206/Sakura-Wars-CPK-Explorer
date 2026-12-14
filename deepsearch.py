@@ -49,7 +49,7 @@ def window(app):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     if app.busy or not app.rows:messagebox.showinfo('提示','請先掃描所有 CPK');return
-    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.2 PAC 深度資源搜尋');win.geometry('1100x700')
+    win=tk.Toplevel(app.root);app.icon(win);win.title('v0.3.3 PAC 深度資源搜尋');win.geometry('1100x700')
     query=tk.StringVar(value=DEFAULT); scope=tk.StringVar(value='UI / 字型'); status=tk.StringVar(value='選擇範圍後開始搜尋'); priority=tk.BooleanVar(value=True)
     bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=query).pack(side='left',fill='x',expand=True);ttk.Combobox(bar,textvariable=scope,values=['UI / 字型','全部 PAC','目前搜尋結果'],state='readonly',width=16).pack(side='left');ttk.Checkbutton(bar,text='更新優先',variable=priority).pack(side='left')
     buttons=ttk.Frame(win);buttons.pack(fill='x');ttk.Label(win,textvariable=status).pack(fill='x')
