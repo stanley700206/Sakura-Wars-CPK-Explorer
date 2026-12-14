@@ -8,6 +8,7 @@ from verify import verify
 from cpk import scan
 # Coordinates in the supplied 768x410 index previews, not screen coordinates.
 PRESETS={
+ '01_03_a':[(361.5,123,7.5,'A')],
  '01_02_a':[(305,86,6.5,'A'),(575,151.5,6.5,'A')],
  '01_02':[(311,90,4,'B'),(578,150,4,'B')],
  '04_01':[(532,78,4,'LB'),(623,78,4,'RB')],
@@ -15,7 +16,7 @@ PRESETS={
 }
 # The circle-confirm variant is deliberately excluded: mapping depends on locale.
 PRESETS.pop('01_02')
-IDS={'01_02_a':7123,'04_01':7131,'04_05':7135}
+IDS={'01_03_a':7125,'01_02_a':7123,'04_01':7131,'04_05':7135}
 COLORS={'A':(85,212,119,255),'Y':(245,211,79,255),'LB':(220,240,220,255),'RB':(220,240,220,255)}
 def edit(im, specs):
     out=im.copy(); boxes=[]
@@ -61,21 +62,6 @@ def jobs(root,exe,progress=lambda s:None):
             # For v0.3.5 upgrades, locate an original in retained CPK backups.
             def original_matches(img):
                 return all(max(ImageStat.Stat(ImageChops.difference(ref.crop(box),img.crop(box))).mean)<=8 for box in [(int(x-radius),int(y-radius),int(x+radius+1),int(y+radius+1)) for x,y,radius,_ in specs])
-            if not original_matches(actual):
-                from tutorial_legacy import PRESETS as old_specs, edit as old_edit
-                found=False
-                for backup in sorted((root/'Xbox_backups').glob('*/arukas_0.cpk'),reverse=True):
-                    br=[v for v in scan(backup) if v['name']==name]
-                    if len(br)!=1:continue
-                    with backup.open('rb') as bf:bf.seek(br[0]['offset']);old=bf.read(br[0]['size'])
-                    ots=list(textures(old))
-                    if len(ots)!=1:continue
-                    ot=ots[0];oi=ot['image'].resize(ref.size,Image.Resampling.LANCZOS).convert('RGB')
-                    if not original_matches(oi) or max(ImageStat.Stat(ImageChops.difference(ref,oi)).mean)>3:continue
-                    # Verify the live texture differs only within legacy edited BC7 blocks.
-                    _,ob=old_edit(ot['image'],old_specs[key]);_,nb=edit(ot['image'],specs)
-                    if len(ot['data'])!=len(t['data']) or scoped(ot,t['data'],ob+nb)!=t['data']:continue
-                    t=ot;found=True;break
-                if not found:raise ValueError('找不到可驗證的原始教學備份：'+name+'；請還原教學修改前的備份')
+            if not original_matches(actual):raise ValueError('教學貼圖不是原始版本：'+name+'；請重新解包')
             progress('編碼 '+name);im,boxes=edit(t['image'],specs);dds=scoped(t,encode_bc7(im,t,exe),boxes);live=list(textures(a))[0];b=rebuild(a,live,dds);verify(a,b,live,dds);result.append((name,a,b))
     return {p:result}

@@ -30,28 +30,31 @@ class App:
     self.root=root;
     try: root.iconbitmap(str(pathlib.Path(getattr(sys,'_MEIPASS',pathlib.Path(__file__).parent))/'sakura.ico'))
     except tk.TclError: pass
-    root.title('Sakura Wars CPK Explorer v0.3.6'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
+    root.title('Sakura Wars CPK Explorer v0.4.0'); root.geometry('980x620'); root.minsize(760,480); root.configure(bg='#242330'); self.rows=[]; self.shown=[]; self.errors=[]; self.q=queue.Queue(); self.busy=False
     style=ttk.Style(); style.theme_use('clam'); style.configure('.',background='#242330',foreground='#f2dce8',fieldbackground='#373343'); style.configure('Treeview',background='#302d3b',fieldbackground='#302d3b',foreground='white'); style.map('Treeview',background=[('selected','#a34e77')]); style.configure('TButton',background='#514052'); style.map('TCombobox',fieldbackground=[('readonly','#373343')],foreground=[('readonly','white')]);
     ttk.Label(root,text='新櫻花大戰 CPK 資源探索工具',font=('Microsoft JhengHei',20,'bold')).pack(pady=12)
     bar=ttk.Frame(root); bar.pack(fill='x',padx=12); self.path=tk.StringVar(); ttk.Entry(bar,textvariable=self.path).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='瀏覽',command=self.browse).pack(side='left'); self.go=ttk.Button(bar,text='掃描所有 CPK',command=self.start); self.go.pack(side='left')
-    bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); self.query=tk.StringVar(value=KEY); ttk.Entry(bar,textvariable=self.query).pack(side='left',fill='x',expand=True); ttk.Button(bar,text='搜尋（任一關鍵字）',command=self.filter).pack(side='left'); ttk.Button(bar,text='全部資源',command=lambda:self.preset('')).pack(side='left'); ttk.Button(bar,text='貼圖／字型',command=lambda:self.preset('.dds .gnf .gtf .png .fnt .font .tex')).pack(side='left')
-    frame=ttk.Frame(root); frame.pack(fill='both',expand=True,padx=12); self.tree=ttk.Treeview(frame,columns=('archive','size','raw'),show='tree headings',selectmode='browse'); self.tree.heading('#0',text='資源路徑'); self.tree.column('#0',width=420); 
-    for k,t in [('archive','封包'),('size','儲存大小'),('raw','原始大小')]: self.tree.heading(k,text=t); self.tree.column(k,width=100)
-    scroll=ttk.Scrollbar(frame,command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); self.tree.pack(fill='both',expand=True)
-    extra=ttk.Frame(root);extra.pack(fill='x',padx=12);ttk.Button(extra,text='分析選取 PAC 資源／字型',command=lambda:self.analyze(True)).pack(side='left');ttk.Button(extra,text='開啟 PAC 字型分析',command=lambda:self.analyze(False)).pack(side='left')
-    ttk.Button(extra,text="PAC 深度資源搜尋",command=lambda:deep_window(self)).pack(side="left")
-    ttk.Button(extra,text="CPK 實驗替換",command=lambda:patch_window(self)).pack(side="left")
-    ttk.Button(extra,text="CPK 深度結構分析",command=lambda:inspect_window(self)).pack(side="left")
-    ttk.Button(extra,text="按鍵資源追蹤",command=lambda:trace_window(self)).pack(side="left")
-    ttk.Button(extra,text="全域 Xbox 批次 PAC",command=lambda:globalbuttons_window(self)).pack(side="left")
-    ttk.Button(extra,text="全遊戲貼圖索引",command=lambda:atlas_window(self)).pack(side="left")
-    ttk.Button(extra,text="已知按鍵／字型／多資源",command=lambda:known_window(self)).pack(side="left")
-    ttk.Button(root,text="Xbox 一鍵安裝／升級與還原",command=lambda:upgrade_window(self)).pack(fill="x",padx=12)
-    ttk.Button(root,text="全域按鍵與字型定位",command=lambda:global_window(self)).pack(fill="x",padx=12)
-    ttk.Button(root,text="共用按鍵深度定位",command=lambda:common_window(self)).pack(fill="x",padx=12)
-    ttk.Button(root,text="匯出原始教學 PAC ZIP",command=lambda:tutorial_export(self)).pack(fill="x",padx=12)
-    ttk.Button(root,text="智慧通訊器／教學圖片專項索引",command=lambda:atlas_window(self,"phone mail message notice smart tutorial tuto guide tel comm text_rpl")).pack(fill="x",padx=12)
-    bar=ttk.Frame(root); bar.pack(fill='x',padx=12,pady=8); ttk.Button(bar,text='匯出分析報告 ZIP',command=self.report).pack(side='left'); ttk.Button(bar,text='取出選取資源',command=self.save).pack(side='left'); ttk.Button(bar,text='瀏覽選取 PAC 貼圖',command=self.open_selected).pack(side='left'); ttk.Button(bar,text='開啟 PAC 檔案',command=self.open_pac).pack(side='left'); ttk.Button(bar,text='批次貼圖總覽',command=lambda:gallery(self) if not self.busy else None).pack(side='left'); self.priority=tk.BooleanVar(value=True); ttk.Checkbutton(bar,text='批次更新優先',variable=self.priority).pack(side='left'); self.status=tk.StringVar(value='請選擇 CUSA13384 或 disk 資料夾'); ttk.Label(root,textvariable=self.status,wraplength=1000).pack(pady=5); ttk.Label(root,text='原始 CPK 不修改｜實驗 PAC 另存｜尚未驗證遊戲載入').pack(pady=6); root.after(100,self.poll); self.tree.bind('<Double-1>',lambda e:self.open_selected())
+    tabs=ttk.Notebook(root);tabs.pack(fill='both',expand=True,padx=12,pady=10)
+    install,res,tutorial,advanced=[ttk.Frame(tabs,padding=10) for _ in range(4)]
+    for page,label in zip((install,res,tutorial,advanced),('Xbox 安裝','資源管理','教學圖片','進階工具')):tabs.add(page,text=label)
+    self.go.pack_forget()
+    from upgradeui import window as installer
+    installer(self,install)
+    bar=ttk.Frame(res);bar.pack(fill='x');self.query=tk.StringVar(value='');ttk.Entry(bar,textvariable=self.query).pack(side='left',fill='x',expand=True)
+    ttk.Button(bar,text='搜尋',command=self.filter).pack(side='left');ttk.Button(bar,text='全部',command=lambda:self.preset('')).pack(side='left');self.go=ttk.Button(bar,text='掃描 CPK',command=self.start);self.go.pack(side='left')
+    frame=ttk.Frame(res);frame.pack(fill='both',expand=True,pady=8);self.tree=ttk.Treeview(frame,columns=('archive','size','raw'),show='tree headings',selectmode='browse');self.tree.heading('#0',text='資源路徑');self.tree.column('#0',width=420)
+    for k,t in [('archive','封包'),('size','儲存大小'),('raw','原始大小')]:self.tree.heading(k,text=t);self.tree.column(k,width=100)
+    scroll=ttk.Scrollbar(frame,command=self.tree.yview);self.tree.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');self.tree.pack(fill='both',expand=True)
+    def buttons(parent,items):
+        for i,(label,fn) in enumerate(items):ttk.Button(parent,text=label,command=fn).grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4)
+        for i in range(2):parent.columnconfigure(i,weight=1)
+    controls=ttk.Frame(res);controls.pack(fill='x');buttons(controls,[('取出資源',self.save),('瀏覽／編輯選取 PAC',self.open_selected),('開啟 PAC',self.open_pac),('批次貼圖總覽',lambda:gallery(self) if not self.busy else None),('安全資源替換（另存 CPK）',lambda:patch_window(self))])
+    self.priority=tk.BooleanVar(value=True)
+    ttk.Label(tutorial,text='教學圖片管理｜先於資源管理掃描 CPK').pack(pady=8)
+    controls=ttk.Frame(tutorial);controls.pack(fill='x');buttons(controls,[('瀏覽教學貼圖',lambda:atlas_window(self,'tuto_')),('匯出教學 PAC ZIP',lambda:tutorial_export(self)),('開啟 PAC 編輯器',self.open_pac),('修正目標與待確認清單',lambda:__import__('upgradeui').audit_window(self))])
+    ttk.Label(advanced,text='研究與維護工具（一般安裝不需要）').pack(pady=8)
+    controls=ttk.Frame(advanced);controls.pack(fill='x');buttons(controls,[('CPK 結構分析',lambda:inspect_window(self)),('PAC 深度搜尋',lambda:deep_window(self)),('PAC 字型分析',lambda:self.analyze(False)),('全遊戲貼圖索引',lambda:atlas_window(self)),('匯出分析報告',self.report),('已知資源／多資源',lambda:known_window(self))])
+    self.status=tk.StringVar(value='請選擇 CUSA13384 或 disk 資料夾');ttk.Label(root,textvariable=self.status,wraplength=1000).pack(pady=5);root.after(100,self.poll);self.tree.bind('<Double-1>',lambda e:self.open_selected())
  def icon(self,win):
     try:win.iconbitmap(str(pathlib.Path(getattr(sys,"_MEIPASS",pathlib.Path(__file__).parent))/"sakura.ico"))
     except tk.TclError:pass

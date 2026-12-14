@@ -14,7 +14,7 @@ def inspect(root):
                 matches=[r for r in rows if r['name']==item['name']]
                 if len(matches)!=1:raise ValueError(f'{arc}: 找不到唯一資源 {item["name"]}')
                 r=matches[0];f.seek(r['offset']);a=f.read(r['size']);b=(ASSETS/item['target']).read_bytes()
-                if hashlib.sha256(a).hexdigest() not in item['allowed']:raise ValueError(f'{arc}: 未知 PAC 版本 {r["name"]}，停止安裝')
+                if hashlib.sha256(a).hexdigest() != item['allowed'][0]:raise ValueError(f'{arc}: 未知 PAC 版本 {r["name"]}，停止安裝')
                 notes.append(f'{arc} / {r["name"]}: '+('已是目標版本' if a==b else f'{len(a):,} → {len(b):,} bytes'))
                 if a!=b:group.append((r['name'],a,b))
         if group:jobs[p]=group
