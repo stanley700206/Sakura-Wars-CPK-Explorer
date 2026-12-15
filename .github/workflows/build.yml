@@ -11,8 +11,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pyinstaller==6.11.1 pillow==12.3.0 lz4==4.4.4 fonttools==4.60.1
       - run: python -m unittest -v
-      - run: pyinstaller --onefile --windowed --icon sakura.ico --add-data "sakura.ico:." --add-data "assets/xbox_controller.png:assets" --add-data "assets/upgrade:assets/upgrade" --add-data "assets/tutorial:assets/tutorial" --hidden-import lz4.block --name Sakura_CPK_Explorer_v0.4.1 explorer.py
+      - run: pyinstaller --onefile --windowed --icon sakura.ico --add-data "sakura.ico:." --add-data "assets/xbox_controller.png:assets" --add-data "assets/upgrade:assets/upgrade" --add-data "assets/tutorial:assets/tutorial" --hidden-import lz4.block --name Sakura_CPK_Explorer_v0.4.2 explorer.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sakura_CPK_Explorer_v0.4.1
+          name: Sakura_CPK_Explorer_v0.4.2
           path: dist/*.exe
